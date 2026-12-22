@@ -1,7 +1,7 @@
 {
   "name": "Solduku",
   "short_name": "Solduku",
-  "description": "Solitaire sudoku — place dealt cards under sudoku rules, six levels and offline play.",
+  "description": "Solitaire sudoku: place dealt cards under sudoku rules. Six levels and offline play.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

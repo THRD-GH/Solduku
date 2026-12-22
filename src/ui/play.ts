@@ -688,10 +688,10 @@ export class PlayScreen {
     const drawCount = Math.min(game.handSize - game.hand.length, game.deckLeft);
     const handNeedsCards = game.hand.length === 0 && game.canDraw();
     this.deckPile.classList.toggle('draw-needed', handNeedsCards);
-    this.deckPile.setAttribute('aria-label', handNeedsCards ? 'Draw cards - hand empty' : 'Draw cards');
+    this.deckPile.setAttribute('aria-label', handNeedsCards ? 'Draw cards. Your hand is empty.' : 'Draw cards');
     this.deckPile.title = game.canDraw()
       ? handNeedsCards
-        ? `Your hand is empty - draw ${drawCount} card${drawCount === 1 ? '' : 's'}`
+        ? `Your hand is empty. Draw ${drawCount} card${drawCount === 1 ? '' : 's'}`
         : `Draw ${drawCount} card${drawCount === 1 ? '' : 's'}`
       : game.deckLeft === 0
         ? 'Deck empty'
@@ -779,7 +779,7 @@ export class PlayScreen {
         {
           class: `scorebar-mark tier-${t}${won ? ' passed' : ''}`,
           style: `left:${place(value).toFixed(2)}%`,
-          title: `${TROPHY_NAMES[t]} at ${value}${won ? ' — earned' : ''}`,
+          title: `${TROPHY_NAMES[t]} at ${value}${won ? ' (earned)' : ''}`,
         },
         trophyIcon(),
       );
@@ -801,7 +801,7 @@ export class PlayScreen {
           {
             class: 'scorebar-mark tier-5 passed superstar',
             style: `left:${place(target).toFixed(2)}%`,
-            title: `Superstar — past the ${target} this grid was worth`,
+            title: `Superstar: past the ${target} this grid was worth`,
           },
           trophyIcon(),
         ),
@@ -953,7 +953,7 @@ export class PlayScreen {
 
   private doUndo(): void {
     if (!this.game.undo()) {
-      toast('That move cannot be taken back - the card drawn to replace it has been played');
+      toast('That move cannot be taken back. The card drawn to replace it has been played.');
       this.render();
       return;
     }
@@ -970,7 +970,7 @@ export class PlayScreen {
   private showHint(): void {
     const step = this.game.hintStep();
     if (step === null) {
-      toast('No named technique is available here - use card positions and safe-move preview to explore.');
+      toast('No named technique is available here. Use card positions and the safe-move preview to explore.');
       return;
     }
     this.markHint(step);
@@ -1133,7 +1133,7 @@ export class PlayScreen {
             'p',
             { class: 'summary' },
             `Score ${game.score} in ${formatTime(game.elapsedMs)}` +
-              (isBest ? ' — a new best for this deal.' : ` · best ${previous}.`),
+              (isBest ? '. A new best for this deal.' : ` · best ${previous}.`),
           ),
           el(
             'p',
@@ -1272,7 +1272,7 @@ export class PlayScreen {
           'p',
           { class: 'summary' },
           this.game.completable
-            ? 'Nothing in the hand or free cells can be placed, and there is nowhere to stash — the draw order got you. Undo a few moves and route differently.'
+            ? 'Nothing in the hand or free cells can be placed, and there is nowhere left to stash a card. Undo a few moves and play them differently.'
             : 'The grid stopped being completable somewhere back there: a legal placement contradicted the only solution. Undo until the warning clears, or restart.',
         ),
         el('div', { class: 'actions', style: 'margin-top: 12px' }, undo, restart, menu),

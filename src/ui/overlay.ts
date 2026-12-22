@@ -75,10 +75,13 @@ export function openOverlay(
   onOpen?.();
 
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape' && dismissable) {
-      e.stopPropagation();
-      close();
-    }
+    if (e.key !== 'Escape' || !dismissable) return;
+    // Every open panel listens on the document, and listeners on one node all
+    // run unless the event is stopped at once. So only the panel on top
+    // answers, and it answers alone: one press, one panel, as with Back.
+    if (stack[stack.length - 1] !== entry) return;
+    e.stopImmediatePropagation();
+    close();
   };
 
   backdrop.append(build(close));

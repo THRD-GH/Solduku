@@ -34,7 +34,7 @@ export function openScoring(game: Game | null): void {
         el(
           'ul',
           {},
-          el('li', {}, `${target.cards} for the cards — one point each, and every cell takes one.`),
+          el('li', {}, `${target.cards} for the cards: one point for every open cell.`),
           el('li', {}, `${target.units} for the 27 rows, columns and boxes.`),
           el(
             'li',
@@ -48,7 +48,7 @@ export function openScoring(game: Game | null): void {
         el(
           'p',
           { class: 'intro-note' },
-          'Full-hand bonuses are not counted here — they depend on when you draw, so a very good run finishes a little above the target.',
+          'Full-hand bonuses are not counted here. They depend on when you draw, so a very good run finishes a little above the target.',
         ),
         el('h3', {}, 'The rules'),
       );
@@ -63,7 +63,7 @@ export function openScoring(game: Game | null): void {
         el(
           'li',
           {},
-          `+${POINTS.flushPerCard} per card when a completed unit is a flush — every card you played into it shares one suit (3 cards minimum; jokers and the cards under them count as any suit).`,
+          `+${POINTS.flushPerCard} per card when a completed unit is a flush: every card you played into it shares one suit (3 cards minimum; jokers count as any suit).`,
         ),
       ),
       el('h3', {}, 'How to score better'),
@@ -78,7 +78,7 @@ export function openScoring(game: Game | null): void {
         el(
           'li',
           {},
-          'Funnel one suit toward that unit and dump its digits elsewhere when they arrive in the wrong suit — a single off-suit card kills the flush for good.',
+          'Funnel one suit toward that unit and dump its digits elsewhere when they arrive in the wrong suit. A single off-suit card kills the flush for good.',
         ),
         el(
           'li',
@@ -93,7 +93,7 @@ export function openScoring(game: Game | null): void {
         el(
           'li',
           {},
-          'Units overlap — a cell sits in a row, a column and a box. Finishing one card can land three completion bonuses at once, so watch for cells that close more than one unit.',
+          'Units overlap: a cell sits in a row, a column and a box. One card can land three completion bonuses at once, so watch for cells that close more than one unit.',
         ),
         el(
           'li',

@@ -289,7 +289,7 @@ async function boot(root: HTMLElement): Promise<void> {
     toast(damaged);
   } else if (landed && (landed.saves > 0 || landed.history > 0)) {
     const deals = landed.saves === 1 ? '1 unfinished deal' : `${landed.saves} unfinished deals`;
-    toast(landed.saves > 0 ? `Your games moved with you — ${deals}` : 'Your scores moved with you');
+    toast(landed.saves > 0 ? `Your games moved with you: ${deals}` : 'Your scores moved with you');
   }
 }
 

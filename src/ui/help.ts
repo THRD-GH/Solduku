@@ -28,20 +28,20 @@ export function openHelp(ctx: AppContext): void {
       el(
         'p',
         {},
-        'The grid starts with printed givens — a real sudoku with exactly one solution. ',
+        'The grid starts with some numbers printed, called givens. It is a real sudoku with exactly one solution. ',
         'The other cells arrive as cards: each open cell of the solution is a card in the deck, shuffled.',
       ),
       el('h3', {}, 'Placing cards'),
       el(
         'p',
         {},
-        'Tap a card, then tap a highlighted cell. A card may go anywhere its digit is legal — no repeat in the row, column or box. ',
+        'Tap a card, then tap a highlighted cell. A card may go anywhere its digit is legal: no repeat in the row, column or box. ',
         'You are not asked to match the hidden solution, only to stay legal… but stray too far and the deal locks up.',
       ),
       el(
         'p',
         {},
-        'Free cells park one card each, like FreeCell. The joker — the jester card — is fully wild: it can be played onto any empty cell and counts as whatever digit and suit the cell needs. Draw level jokers from their own pile beside the number deck.',
+        'Free cells park one card each, like FreeCell. The joker is the jester card, and it is fully wild: it can be played onto any empty cell and counts as whatever digit and suit the cell needs. Draw jokers from their own pile below the free cells.',
       ),
       el('p', {}, 'Tap the draw pile beside your hand whenever you want to refill its open slots.'),
       el('p', {}, 'Hint names the next sudoku technique and highlights its focus without playing a card. Pause stops the clock and keeps the current deal ready until you continue.'),
@@ -54,7 +54,7 @@ export function openHelp(ctx: AppContext): void {
         el(
           'li',
           {},
-          '+12 per card when a completed unit is a flush — every card you played into it shares one suit (3 cards minimum; jokers count as any suit).',
+          '+12 per card when a completed unit is a flush: every card you played into it shares one suit (3 cards minimum; jokers count as any suit).',
         ),
       ),
       el(
@@ -66,13 +66,13 @@ export function openHelp(ctx: AppContext): void {
       el(
         'p',
         {},
-        'Fill the grid and the deal is won. If no card in your hand or free cells can be placed and there is nowhere left to stash, the deal is dead — undo or restart.',
+        'Fill the grid and the deal is won. If no card in your hand or free cells can be placed, and there is nothing you can draw and nowhere left to stash, the deal is dead. Undo or restart.',
       ),
       el(
         'p',
         {},
         'Every deal is winnable: the deck holds exactly the digits the grid needs. What kills a deal is a legal placement that contradicts the one true solution. ',
-        'By default the game flags that moment — the deal number turns red and a warning appears — so you can undo at once. Turn the warning off in Settings to play blind.',
+        'By default the game flags that moment so you can undo at once: the deal number turns red and a warning appears. Turn the warning off in Settings to play blind.',
       ),
       el(
         'p',

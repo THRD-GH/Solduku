@@ -378,6 +378,11 @@ body {
     'Book Antiqua', 'Times New Roman', serif;
 }
 
+/* `hidden` has to win over any display a class sets, or the thing stays. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   /* One warm pool of lamplight and a wash of baize, not a gradient mesh. */
   background:
@@ -1185,9 +1190,6 @@ body {
   line-height: 1.2;
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .hint-line {
@@ -1423,14 +1425,10 @@ body {
 }
 
 .setting.stacked .tabs .btn.on {
+  /* Plain text: the accent on its own dim shade is too faint to read at night. */
   border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 700;
-}
-
-/* The accent on its own dim shade is pale blue on blue here, 2.2 to 1. */
-:root[data-theme='contrast'] .setting.stacked .tabs .btn.on {
   color: var(--text);
+  font-weight: 700;
 }
 
 .setting .label {
@@ -2142,9 +2140,10 @@ body {
   --card-line: #ffffff;
 }
 
-/* Level rows have one pool, not two. */
+/* Level rows have one pool, not two. The first column is never narrower than
+   the longest grade, "1st Dan · Dan challenge". */
 .level.sol {
-  grid-template-columns: minmax(84px, 1fr) minmax(0, 1.8fr);
+  grid-template-columns: minmax(122px, 1fr) minmax(0, 1.8fr);
 }
 
 .titlebar .lvl {
@@ -2360,7 +2359,6 @@ body {
 
 .menu-screen .home-tally small {
   font-size: 9px;
-  white-space: nowrap;
 }
 
 .menu-screen .hero {
@@ -3210,10 +3208,6 @@ body {
   color: var(--text);
   font-size: 13px;
   font-weight: 600;
-}
-
-.doombar[hidden] {
-  display: none;
 }
 
 .doombar span {

@@ -115,7 +115,7 @@ function buildHomeHighScores(ctx: AppContext): HTMLElement {
       { class: 'home-score', 'aria-label': `Replay your best ${LEVEL_NAMES[level]} deal, ${formatPuzzleId(entry.id)}, score ${entry.score}` },
       el('span', { class: 'home-score-level' }, LEVEL_NAMES[level]),
       el('b', {}, String(entry.score)),
-      el('small', {}, `${formatPuzzleId(entry.id)} - ${TROPHY_NAMES[trophy]}`),
+      el('small', {}, `${formatPuzzleId(entry.id)} · ${TROPHY_NAMES[trophy]}`),
     );
     replay.addEventListener('click', () => ctx.playPuzzle(entry.id));
     grid.append(replay);
@@ -296,13 +296,13 @@ export function openPicker(ctx: AppContext, level: Level): void {
         grid.append(b);
       }
       if (shown === 0) {
-        grid.append(el('p', { class: 'summary' }, 'Nothing left here — try another range.'));
+        grid.append(el('p', { class: 'summary' }, 'Nothing left here. Try another range.'));
       }
 
       summary.textContent =
         available.size === 0
           ? 'Every deal here has been played.'
-          : `${available.size} of ${POOL_SIZE} available · showing ${range.from}–${range.to}`;
+          : `${available.size} of ${POOL_SIZE} available · showing ${range.from} to ${range.to}`;
     };
 
     const jump = el('input', {
@@ -334,7 +334,7 @@ export function openPicker(ctx: AppContext, level: Level): void {
     return el(
       'div',
       { class: 'panel' },
-      el('h2', {}, `Level ${level} — ${LEVEL_NAMES[level]}`),
+      el('h2', {}, `Level ${level}: ${LEVEL_NAMES[level]}`),
       el('div', { class: 'picker-jump' }, el('label', {}, 'Go to'), jump, go),
       tabs,
       summary,
