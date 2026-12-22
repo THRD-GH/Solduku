@@ -4043,3 +4043,12 @@ body {
   width: 30px;
   height: 20px;
 }
+
+/* The notice of a new version, rounded like everything else here. The page runs
+   to the edges of the screen, so it also keeps clear of a phone's home bar. */
+.update-notice {
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 14px;
+  box-shadow: 0 6px 20px var(--shadow);
+}

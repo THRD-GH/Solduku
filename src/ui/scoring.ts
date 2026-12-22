@@ -1,7 +1,7 @@
 import { SUIT_GLYPHS } from '../core/types.ts';
 import { POINTS } from '../game/state.ts';
 import type { Game } from '../game/state.ts';
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 
 const unitName = (unit: number): string =>

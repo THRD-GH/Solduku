@@ -2,9 +2,9 @@ import { LEVEL_CONFIG, LEVELS, LEVEL_GRADE, LEVEL_LOGIC, LEVEL_NAMES, LEVEL_RANK
 import type { Level } from '../core/types.ts';
 import { formatPuzzleId } from '../core/types.ts';
 import { POOL_SIZE, allSaves, freeSlotBank, jokerBank, levelHighScores, levelStats, levelTrophy, progression, trophyForRecord, TROPHY_NAMES, unplayedNumbers } from '../game/storage.ts';
-import { buildStamp, el } from './dom.ts';
+import { buildStamp, el } from '../kit/dom.ts';
 import { beltMark, trophyIcon } from './glyphs.ts';
-import { clear } from './dom.ts';
+import { clear } from '../kit/dom.ts';
 import { openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
 import type { AppContext } from './app-context.ts';

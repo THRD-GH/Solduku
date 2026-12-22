@@ -1,6 +1,6 @@
 import { PALETTES, saveSettings } from '../game/storage.ts';
 import type { Palette, Theme } from '../game/storage.ts';
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 

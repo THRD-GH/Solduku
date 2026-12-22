@@ -5,7 +5,7 @@ import { freeSlotBank, levelHighScores, levelStats, levelTrophy, progression, to
 import { SUPERSTAR_TIER } from '../core/scoring.ts';
 import { trophyIcon } from './glyphs.ts';
 import type { History } from '../game/storage.ts';
-import { el, formatTime } from './dom.ts';
+import { el, formatTime } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 

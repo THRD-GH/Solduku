@@ -78,10 +78,10 @@ declared unwinnable, jokers included.
 No runtime dependencies; the UI is hand-built DOM. Generation runs on a web
 worker with a localStorage cache, and the built site is an offline-capable PWA.
 
-The files in `tools/kit/` are copies from
+The files in `tools/kit/` and `src/kit/` are copies from
 [dandoku-kit](https://github.com/THRD-GH/dandoku-kit), which the DanDoku games
 share. Change them there, not here: the build stops if a copy has been edited.
-`node tools/kit/kit.ts take v2` moves this game to another version, and
+`node tools/kit/kit.ts take <version>` moves this game to another version, and
 `kit.lock.json` records which one it has.
 
 ## Where it is served

@@ -1,6 +1,6 @@
 import { exportBackup, importBackup, jokerBank, saveSettings, unlockedCardBacks } from '../game/storage.ts';
 import type { CardBack, JokerAid } from '../game/storage.ts';
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 

@@ -27,7 +27,7 @@ import {
 } from '../game/storage.ts';
 import { SUPERSTAR_TIER, trophyBands, trophyForTarget } from '../core/scoring.ts';
 import { beltMark, trophyIcon } from './glyphs.ts';
-import { buildStamp, el, formatTime } from './dom.ts';
+import { buildStamp, el, formatTime } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
 import { openMainMenu } from './menu.ts';
@@ -1216,6 +1216,7 @@ export class PlayScreen {
 
   /** The completion solver found that one earned joker repairs this position. */
   private extraJokerPanel(): void {
+    this.save();
     const banked = jokerBank();
     openOverlay((close) => {
       const use = el('button', { class: 'btn primary' }, 'Use extra joker');

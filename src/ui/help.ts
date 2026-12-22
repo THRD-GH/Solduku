@@ -1,4 +1,4 @@
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 
 /** The rules, short enough to read mid-deal. */

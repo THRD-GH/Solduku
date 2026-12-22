@@ -1,4 +1,4 @@
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 
 /**
  * Opens a modal panel. `build` receives a close callback so the content can

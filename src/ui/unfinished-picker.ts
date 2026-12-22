@@ -1,7 +1,7 @@
 import { LEVEL_NAMES } from '../core/classic.ts';
 import { formatPuzzleId } from '../core/types.ts';
 import { allSaves, clearSaveFor, releasePuzzle, saveHistory } from '../game/storage.ts';
-import { el, formatTime } from './dom.ts';
+import { el, formatTime } from '../kit/dom.ts';
 import { confirmDialog, openOverlay } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 

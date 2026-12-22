@@ -1,11 +1,12 @@
+import './kit/updates.css';
 import './style.css';
 import type { Level, PuzzleId } from './core/types.ts';
 import { formatPuzzleId } from './core/types.ts';
 import { getPuzzle, prefetch } from './game/generate.ts';
 import { deckWithJokers, JOKER_AID_EXTRA, LEVEL_CONFIG } from './core/classic.ts';
-import { registerServiceWorker, setThemeColour } from './game/pwa.ts';
+import { registerServiceWorker } from './kit/updates.ts';
 import { clearPayloadFromHash, moveHouse, payloadInHash, unpackGames } from './game/transfer.ts';
-import { keepScreenAwake } from './game/wakelock.ts';
+import { keepScreenAwake } from './kit/wakelock.ts';
 import { Game } from './game/state.ts';
 import {
   clearPuzzleLink,
@@ -24,7 +25,7 @@ import {
 } from './game/storage.ts';
 import type { History, SavedGame, Settings } from './game/storage.ts';
 import { themeAttribute } from './game/storage.ts';
-import { clear, el } from './ui/dom.ts';
+import { clear, el, setThemeColour } from './kit/dom.ts';
 import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import { openIntro } from './ui/intro.ts';
@@ -285,4 +286,4 @@ async function boot(root: HTMLElement): Promise<void> {
 
 if (host) void boot(host);
 
-registerServiceWorker();
+registerServiceWorker({ later: 'btn', reload: 'btn primary' });
