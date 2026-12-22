@@ -1428,6 +1428,11 @@ body {
   font-weight: 700;
 }
 
+/* The accent on its own dim shade is pale blue on blue here, 2.2 to 1. */
+:root[data-theme='contrast'] .setting.stacked .tabs .btn.on {
+  color: var(--text);
+}
+
 .setting .label {
   flex: 1 1 auto;
 }
