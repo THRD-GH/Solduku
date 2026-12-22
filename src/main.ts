@@ -4,16 +4,19 @@ import { formatPuzzleId } from './core/types.ts';
 import { getPuzzle, prefetch } from './game/generate.ts';
 import { deckWithJokers, JOKER_AID_EXTRA, LEVEL_CONFIG } from './core/classic.ts';
 import { registerServiceWorker, setThemeColour } from './game/pwa.ts';
+import { clearPayloadFromHash, moveHouse, payloadInHash, unpackGames } from './game/transfer.ts';
 import { keepScreenAwake } from './game/wakelock.ts';
 import { Game } from './game/state.ts';
 import {
   clearPuzzleLink,
+  exportBackup,
   jokerBank,
   linkedPuzzle,
   loadHistory,
   loadSaveFor,
   loadSettings,
   markStarted,
+  mergeBackup,
   saveHistory,
   saveSettings,
   spendJokers,
@@ -243,7 +246,43 @@ class App implements AppContext {
   }
 }
 
+/** The address Solduku was first published at, and the home it now has. */
+const OLD_HOST = 'thrd-gh.github.io';
+const NEW_HOME = 'https://dandoku.com/solduku/';
+
 const host = document.querySelector<HTMLElement>('#app');
-if (host) new App(host);
+
+async function boot(root: HTMLElement): Promise<void> {
+  // Games arriving from the old address are taken in before anything reads
+  // storage, so the menu opens on the history that has just landed.
+  const carried = payloadInHash(window.location.hash);
+  let landed: { history: number; saves: number } | null = null;
+  let damaged = '';
+  if (carried) {
+    clearPayloadFromHash();
+    try {
+      landed = mergeBackup(await unpackGames(carried));
+    } catch (err) {
+      damaged = err instanceof Error ? err.message : 'Those saved games could not be read.';
+    }
+  }
+
+  // thrd-gh.github.io is retired, so this visit is sent on with the saves in
+  // the link. Anywhere else — dandoku.com, or a dev server — this does
+  // nothing at all, which is why the same build can be served at both
+  // addresses without the new one sending people back to itself.
+  if (await moveHouse({ from: OLD_HOST, to: NEW_HOME, carry: exportBackup })) return;
+
+  new App(root);
+
+  if (damaged) {
+    toast(damaged);
+  } else if (landed && (landed.saves > 0 || landed.history > 0)) {
+    const deals = landed.saves === 1 ? '1 unfinished deal' : `${landed.saves} unfinished deals`;
+    toast(landed.saves > 0 ? `Your games moved with you — ${deals}` : 'Your scores moved with you');
+  }
+}
+
+if (host) void boot(host);
 
 registerServiceWorker();

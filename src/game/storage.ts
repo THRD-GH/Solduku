@@ -432,6 +432,106 @@ export function importBackup(raw: unknown): { history: number; saves: number } {
   for (const save of backup.saves.slice(0, MAX_SAVES)) write(saveKeyFor(save.id), save);
   return { history: Object.keys(backup.history).length, saves: Math.min(backup.saves.length, MAX_SAVES) };
 }
+/** Keep whichever of two optional numbers is set, and better by `pick`. */
+function better(
+  mine: number | undefined,
+  theirs: number | undefined,
+  pick: (a: number, b: number) => number,
+): number | undefined {
+  if (mine === undefined) return theirs;
+  if (theirs === undefined) return mine;
+  return pick(mine, theirs);
+}
+
+function mergeRecord(mine: PuzzleRecord | undefined, theirs: PuzzleRecord): PuzzleRecord {
+  if (!mine) return theirs;
+  const bestScore = better(mine.bestScore, theirs.bestScore, Math.max);
+  return {
+    finished: mine.finished || theirs.finished,
+    // A release is a decision taken at an address, so the one being arrived
+    // at keeps its own rather than having an older one imposed on it.
+    released: mine.released,
+    startedAt: better(mine.startedAt, theirs.startedAt, Math.min),
+    bestScore,
+    // The timestamp belongs to whichever score won, not to the newer arrival.
+    bestAt: bestScore === mine.bestScore ? mine.bestAt : theirs.bestAt,
+    bestTimeMs: better(mine.bestTimeMs, theirs.bestTimeMs, Math.min),
+    mostFlushes: better(mine.mostFlushes, theirs.mostFlushes, Math.max),
+    fewestAids: better(mine.fewestAids, theirs.fewestAids, Math.min),
+    bestTrophy: better(mine.bestTrophy, theirs.bestTrophy, Math.max) as TrophyTier | undefined,
+  };
+}
+
+/**
+ * Take a backup in alongside what is already here, rather than over it.
+ *
+ * `importBackup` replaces: it is the file in Settings, chosen deliberately by
+ * someone who means to go back to the state in it. This is the other case —
+ * games arriving on their own in a link, from an address that is being
+ * retired, into a copy that may well have been played since. Nothing here
+ * takes anything away: every best is the better of the two, every save is the
+ * newer of the two, and arriving a second time with the same games changes
+ * nothing, because the better of a value and itself is itself.
+ */
+export function mergeBackup(raw: unknown): { history: number; saves: number } {
+  if (typeof raw !== 'object' || raw === null) throw new Error('That is not a Solduku backup');
+  const backup = raw as Partial<Backup>;
+  if (backup.app !== 'solduku' || backup.version !== 1 || typeof backup.history !== 'object' || backup.history === null || !Array.isArray(backup.saves)) {
+    throw new Error('That is not a Solduku backup');
+  }
+  if (!backup.saves.every((save) => save && typeof save === 'object' && 'id' in save && 'puzzle' in save)) {
+    throw new Error('That backup contains a damaged saved deal');
+  }
+
+  const history = loadHistory();
+  let touched = 0;
+  for (const [id, record] of Object.entries(backup.history)) {
+    if (!record || typeof record !== 'object') continue;
+    history[id] = mergeRecord(history[id], record);
+    touched += 1;
+  }
+  write(KEY.history, history);
+
+  const mine = loadRewards();
+  const incoming: Partial<Rewards> = backup.rewards ?? {};
+  const mastery: Partial<Record<Level, number>> = { ...mine.mastery };
+  for (const [level, count] of Object.entries(incoming.mastery ?? {})) {
+    const key = Number(level) as Level;
+    mastery[key] = Math.max(mastery[key] ?? 0, typeof count === 'number' ? count : 0);
+  }
+  write(KEY.rewards, {
+    jokers: Math.max(mine.jokers, incoming.jokers ?? 0),
+    successfulGames: Math.max(mine.successfulGames, incoming.successfulGames ?? 0),
+    freeSlots: Math.max(mine.freeSlots, incoming.freeSlots ?? 0),
+    earnedFreeSlots: Math.max(mine.earnedFreeSlots, incoming.earnedFreeSlots ?? 0),
+    cleanStreak: Math.max(mine.cleanStreak, incoming.cleanStreak ?? 0),
+    bestCleanStreak: Math.max(mine.bestCleanStreak, incoming.bestCleanStreak ?? 0),
+    achievements: [...new Set([...mine.achievements, ...(incoming.achievements ?? [])])],
+    mastery,
+  });
+
+  // Preferences are not progress. They come across only where this copy has
+  // never had any of its own, so a second arrival cannot undo a theme or a
+  // joker-aid setting that was chosen here.
+  if (localStorage.getItem(KEY.settings) === null) {
+    write(KEY.settings, { ...DEFAULT_SETTINGS, ...(backup.settings ?? {}) });
+  }
+
+  let saves = 0;
+  for (const save of backup.saves) {
+    const here = loadSaveFor(save.id);
+    const hers = here?.savedAt ?? 0;
+    const theirs = save.savedAt ?? 0;
+    // Only a strictly newer deal displaces one that is already here, so
+    // progress made at this address survives an older copy arriving.
+    if (here && hers >= theirs) continue;
+    if (!here && saveKeys().length >= MAX_SAVES) continue;
+    write(saveKeyFor(save.id), save);
+    saves += 1;
+  }
+
+  return { history: touched, saves };
+}
 
 export function saveGame(game: SavedGame): void {
   write(saveKeyFor(game.id), { ...game, savedAt: Date.now() });

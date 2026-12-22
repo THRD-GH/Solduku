@@ -77,3 +77,25 @@ declared unwinnable, jokers included.
 
 No runtime dependencies; the UI is hand-built DOM. Generation runs on a web
 worker with a localStorage cache, and the built site is an offline-capable PWA.
+
+## Where it is served
+
+The game lives at **https://dandoku.com/solduku/**, built by the DanDoku hub
+from this repo's default branch, which is `master` rather than `main`. Vite's
+`base` is `./` so the built page asks for its assets relatively; the hub's
+deploy refuses a build that asks for them from the root.
+
+Its first address, `https://thrd-gh.github.io/Solduku/`, now redirects. What a
+browser saves is saved per address, so the redirect carries the player's games
+with it: `src/game/transfer.ts` squeezes everything `exportBackup` holds into
+the link's fragment, and `mergeBackup` in `src/game/storage.ts` takes it in at
+the other end *alongside* whatever is already there — the better of each score,
+the newer of each parked deal — so arriving twice, or arriving after playing on
+the new address, never costs anyone progress. Nothing is deleted at the old
+address either. The redirect only happens on the old host, and only once
+dandoku.com has answered, so the same build serves both addresses without
+looping and an installed copy still opens offline.
+
+`src/game/transfer.ts` imports nothing from the rest of the app — the addresses
+and the backup functions are passed in — so another DanDoku game can lift the
+file as it stands. It came from kakuro's version of the same file.
