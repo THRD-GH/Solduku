@@ -92,7 +92,10 @@ the link's fragment, and `mergeBackup` in `src/game/storage.ts` takes it in at
 the other end *alongside* whatever is already there — the better of each score,
 the newer of each parked deal — so arriving twice, or arriving after playing on
 the new address, never costs anyone progress. Nothing is deleted at the old
-address either. The redirect only happens on the old host, and only once
+address either, which is why the newest save taken in from a link is
+remembered: the old address sends its copy of a deal on every visit, so without
+that mark a deal finished or thrown away here would come back as unfinished on
+every launch. The redirect only happens on the old host, and only once
 dandoku.com has answered, so the same build serves both addresses without
 looping and an installed copy still opens offline.
 

@@ -7,6 +7,8 @@ const KEY = {
   settings: 'sd:v1:settings',
   history: 'sd:v1:history',
   rewards: 'sd:v1:rewards',
+  /** The newest save already taken in from a link; see mergeBackup. */
+  carried: 'sd:v1:carried',
   cache: 'sd:v1:cache',
 } as const;
 
@@ -443,6 +445,17 @@ function better(
   return pick(mine, theirs);
 }
 
+/** The fields a record carries, for telling a merge that changed something
+ *  from one that only looked. Compared field by field rather than by
+ *  stringifying, because a stored record's key order is not ours. */
+const RECORD_FIELDS = [
+  'finished', 'released', 'startedAt', 'bestScore', 'bestAt',
+  'bestTimeMs', 'mostFlushes', 'fewestAids', 'bestTrophy',
+] as const;
+
+const sameRecord = (mine: PuzzleRecord | undefined, merged: PuzzleRecord): boolean =>
+  mine !== undefined && RECORD_FIELDS.every((field) => mine[field] === merged[field]);
+
 function mergeRecord(mine: PuzzleRecord | undefined, theirs: PuzzleRecord): PuzzleRecord {
   if (!mine) return theirs;
   const bestScore = better(mine.bestScore, theirs.bestScore, Math.max);
@@ -487,10 +500,15 @@ export function mergeBackup(raw: unknown): { history: number; saves: number } {
   let touched = 0;
   for (const [id, record] of Object.entries(backup.history)) {
     if (!record || typeof record !== 'object') continue;
-    history[id] = mergeRecord(history[id], record);
+    const merged = mergeRecord(history[id], record);
+    // Only what actually moved is counted. Every visit carries the whole
+    // history, so counting what was merely looked at told people their
+    // scores had moved with them on every launch, long after they had.
+    if (sameRecord(history[id], merged)) continue;
+    history[id] = merged;
     touched += 1;
   }
-  write(KEY.history, history);
+  if (touched > 0) write(KEY.history, history);
 
   const mine = loadRewards();
   const incoming: Partial<Rewards> = backup.rewards ?? {};
@@ -517,18 +535,40 @@ export function mergeBackup(raw: unknown): { history: number; saves: number } {
     write(KEY.settings, { ...DEFAULT_SETTINGS, ...(backup.settings ?? {}) });
   }
 
+  // The old address keeps its copy of a deal forever, and sends it again on
+  // every visit. Having no copy here is therefore not the same as never
+  // having seen it: the deal may have been finished here, or thrown away.
+  // So a save that has already been taken in once is not taken in again, and
+  // only work genuinely done since — a later savedAt — comes across.
+  const seenUpTo = read<number>(KEY.carried, 0);
+  let newest = seenUpTo;
+
   let saves = 0;
   for (const save of backup.saves) {
     const here = loadSaveFor(save.id);
     const hers = here?.savedAt ?? 0;
     const theirs = save.savedAt ?? 0;
-    // Only a strictly newer deal displaces one that is already here, so
-    // progress made at this address survives an older copy arriving.
-    if (here && hers >= theirs) continue;
-    if (!here && saveKeys().length >= MAX_SAVES) continue;
+    if (theirs > newest) newest = theirs;
+
+    if (here) {
+      // Only a strictly newer deal displaces one already here, so progress
+      // made at this address survives an older copy arriving.
+      if (hers >= theirs) continue;
+    } else {
+      if (theirs <= seenUpTo) continue;
+      // And for anyone who moved before that mark was kept: a deal finished
+      // here does not come back as unfinished unless it has been played
+      // since.
+      const record = history[formatPuzzleId(save.id)];
+      if (record?.finished && theirs <= (record.bestAt ?? 0)) continue;
+      if (saveKeys().length >= MAX_SAVES) continue;
+    }
+
     write(saveKeyFor(save.id), save);
     saves += 1;
   }
+
+  if (newest > seenUpTo) write(KEY.carried, newest);
 
   return { history: touched, saves };
 }

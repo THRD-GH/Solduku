@@ -180,3 +180,77 @@ test('what is exported here is what merges there', async () => {
   assert.equal(loadHistory()['1-7'].bestScore, 410);
   assert.ok(loadSaveFor({ level: 1, number: 7 }));
 });
+
+test('a deal finished here does not come back as unfinished', () => {
+  fresh();
+  // It arrives half-played, as it would on the first visit.
+  mergeBackup(backupOf({ '1-58': { finished: false, released: false } }, [save(58, 1000, { score: 1 })]));
+  assert.ok(loadSaveFor({ level: 1, number: 58 }), 'it lands the first time');
+
+  // Then it is finished here, which clears the parked copy.
+  storage.clearSaveFor({ level: 1, number: 58 });
+  storage.saveHistory({ '1-58': { finished: true, released: false, bestScore: 630, bestAt: 2000 } });
+
+  // The old address still holds its half-played copy and sends it again.
+  mergeBackup(backupOf({ '1-58': { finished: false, released: false } }, [save(58, 1000, { score: 1 })]));
+  assert.equal(loadSaveFor({ level: 1, number: 58 }), null, 'the finished deal stays finished');
+  assert.equal(loadHistory()['1-58'].finished, true);
+});
+
+test('a deal thrown away here is not brought back by the next visit', () => {
+  fresh();
+  mergeBackup(backupOf({}, [save(12, 1000)]));
+  assert.ok(loadSaveFor({ level: 1, number: 12 }));
+
+  // Discarded here, leaving no record that says finished.
+  storage.clearSaveFor({ level: 1, number: 12 });
+  mergeBackup(backupOf({}, [save(12, 1000)]));
+  assert.equal(loadSaveFor({ level: 1, number: 12 }), null, 'it stays thrown away');
+});
+
+test('but playing it again at the old address does bring it across', () => {
+  fresh();
+  mergeBackup(backupOf({}, [save(12, 1000)]));
+  storage.clearSaveFor({ level: 1, number: 12 });
+
+  // Played further at the old address — genuinely newer work.
+  mergeBackup(backupOf({}, [save(12, 5000, { score: 42 })]));
+  assert.equal(loadSaveFor({ level: 1, number: 12 })?.score, 42, 'later work still arrives');
+});
+
+test('a finished deal played again at the old address still comes across', () => {
+  fresh();
+  storage.saveHistory({ '1-58': { finished: true, released: false, bestScore: 630, bestAt: 2000 } });
+  mergeBackup(backupOf({}, [save(58, 3000, { score: 7 })]));
+  assert.equal(loadSaveFor({ level: 1, number: 58 })?.score, 7);
+});
+
+test('every launch from an installed old copy stays quiet', () => {
+  fresh();
+  const payload = backupOf({ '1-58': { finished: false, released: false } }, [save(58, 1000, { score: 1 })]);
+  mergeBackup(payload);
+  storage.clearSaveFor({ level: 1, number: 58 });
+  for (let visit = 0; visit < 5; visit++) mergeBackup(payload);
+  assert.equal(loadSaveFor({ level: 1, number: 58 }), null, 'it does not reappear on any launch');
+});
+
+test('a second visit that brings nothing new reports nothing', () => {
+  fresh();
+  const payload = backupOf(
+    { '1-7': { finished: true, released: false, bestScore: 410, bestTrophy: 2 } },
+    [save(7, 5000)],
+  );
+  const first = mergeBackup(payload);
+  assert.ok(first.history > 0 && first.saves > 0, 'the first visit does bring things');
+
+  const second = mergeBackup(payload);
+  assert.deepEqual(second, { history: 0, saves: 0 }, 'the second says nothing moved');
+});
+
+test('a visit that brings only a better score still reports it', () => {
+  fresh();
+  mergeBackup(backupOf({ '1-7': { finished: false, released: false, bestScore: 100 } }));
+  const better = mergeBackup(backupOf({ '1-7': { finished: false, released: false, bestScore: 500 } }));
+  assert.equal(better.history, 1);
+  assert.equal(loadHistory()['1-7'].bestScore, 500);
+});
