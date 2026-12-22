@@ -28,6 +28,7 @@ import {
 import { SUPERSTAR_TIER, trophyBands, trophyForTarget } from '../core/scoring.ts';
 import { beltMark, trophyIcon } from './glyphs.ts';
 import { buildStamp, el, formatTime } from '../kit/dom.ts';
+import { fireworks } from '../kit/fireworks.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
 import { openMainMenu } from './menu.ts';
@@ -322,6 +323,8 @@ export class PlayScreen {
   private lastTick = performance.now();
   private finished = false;
   private pauseNode: HTMLElement | null = null;
+  /** Stops the fireworks, if they are still going. */
+  private stopFireworks: (() => void) | null = null;
 
   constructor(ctx: AppContext, game: Game) {
     this.ctx = ctx;
@@ -549,6 +552,8 @@ export class PlayScreen {
 
   destroy(): void {
     window.clearInterval(this.tickId);
+    this.stopFireworks?.();
+    this.stopFireworks = null;
     this.pauseNode?.remove();
     if (!this.finished) this.save();
   }
@@ -1113,6 +1118,7 @@ export class PlayScreen {
         : null;
 
     const isBest = previous === undefined || game.score > previous;
+    let panel: HTMLElement | null = null;
     openOverlay(
       (close) => {
         const next = el('button', { class: 'btn primary' }, 'Next deal');
@@ -1125,7 +1131,7 @@ export class PlayScreen {
           close();
           this.ctx.goMenu();
         });
-        return el(
+        panel = el(
           'div',
           { class: 'panel won' },
           el('h2', {}, 'Deal complete'),
@@ -1168,9 +1174,20 @@ export class PlayScreen {
             : '',
           el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr; margin-top: 12px' }, next, menu),
         );
+        return panel;
       },
-      { dismissable: true, overlayClass: 'board-adjacent', anchor: this.board },
+      {
+        dismissable: true,
+        overlayClass: 'board-adjacent',
+        anchor: this.board,
+        onClose: () => {
+          this.stopFireworks?.();
+          this.stopFireworks = null;
+        },
+      },
     );
+    // They stand on the panel's top edge and go off behind it, over the board.
+    this.stopFireworks = fireworks({ above: panel });
   }
 
   /**
