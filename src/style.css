@@ -469,6 +469,37 @@ body {
   background: var(--text);
 }
 
+/* The main page's four buttons, at the right end of the bar. Slimmer padding
+   there keeps the bar as tall as it is in a deal. */
+.menu-screen > .titlebar {
+  padding: 3px 4px 3px 12px;
+}
+
+.titlebar-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 5px;
+}
+
+.icon-button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.icon-button svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
 /* ---------- board ---------- */
 
 /* minmax(0, 1fr) on both axes, not plain 1fr: with content-sized rows a big
@@ -1383,6 +1414,12 @@ body {
   flex: 1 1 0;
   font-size: 13px;
   padding: 7px 4px;
+  text-align: center;
+}
+
+.setting.stacked .tabs.by-word .btn {
+  /* As wide as its word needs, so "High contrast" stays on one line at 320. */
+  flex-basis: auto;
 }
 
 .setting.stacked .tabs .btn.on {
@@ -3207,6 +3244,7 @@ body {
 }
 
 .iconbtn,
+.icon-button,
 .source,
 .pick,
 .key,
@@ -3220,6 +3258,7 @@ body {
 .btn:active,
 .source:active,
 .pick:active,
+.icon-button:active,
 .iconbtn:active {
   transform: translateY(2px);
   box-shadow: 0 0 0 transparent;
@@ -3711,19 +3750,16 @@ body {
 }
 
 
-/* Each table announces itself with a chip of its own cloth. */
-.tabs.tables {
+/* Each table shows a chip of its own cloth beside its name. */
+.setting.stacked .tabs.tables {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
 }
 
-.btn.table-swatch {
+.setting.stacked .tabs.tables .btn {
   display: flex;
   align-items: center;
-  gap: 7px;
-  justify-content: flex-start;
-  font-size: 13px;
+  gap: 8px;
   padding: 7px 9px;
 }
 
@@ -3752,70 +3788,11 @@ body {
   background: linear-gradient(90deg, #28323d 0 55%, #e0a458 55% 100%);
 }
 
-.btn.table-swatch.on {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 /* A card lies on the table, so it casts a little shadow there. On the pale
    tables this is most of what separates it from the cloth. */
 .scard {
   box-shadow: 0 1px 2px var(--shadow);
 }
-
-/* Each table gets a row of its own: cloth, name and what it is going for. */
-.theme-tables {
-  display: grid;
-  gap: 6px;
-}
-
-.theme-table {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  padding: 8px 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.theme-table.on {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.theme-table[disabled] {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.theme-table .table-chip {
-  width: 30px;
-  height: 21px;
-}
-
-.theme-table-text b {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.theme-table-text small {
-  display: block;
-  color: var(--dim);
-  font-size: 11.5px;
-}
-
-.theme-note {
-  margin: 6px 0 0;
-  min-height: 18px;
-}
-
 
 /* ---------- the tray, and fitting it on a phone ---------- */
 

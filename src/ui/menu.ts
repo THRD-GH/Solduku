@@ -8,6 +8,8 @@ import { clear } from '../kit/dom.ts';
 import { openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
 import type { AppContext } from './app-context.ts';
+import { helpIcon, settingsIcon, statsIcon } from './icons.ts';
+import { themeToggle } from './theme-toggle.ts';
 import { openUnfinishedPicker } from './unfinished-picker.ts';
 
 /**
@@ -18,12 +20,27 @@ import { openUnfinishedPicker } from './unfinished-picker.ts';
 export function buildMenu(ctx: AppContext): HTMLElement {
   const screen = el('div', { class: 'screen menu-screen' });
 
-  const menuBtn = el('button', { class: 'iconbtn', 'aria-label': 'Menu' });
-  menuBtn.append(el('i'), el('i'), el('i'));
-  menuBtn.addEventListener('click', () => openMainMenu(ctx));
+  // The same four in the same order as every DanDoku game.
+  const barButton = (label: string, icon: SVGSVGElement, open: () => void): HTMLElement => {
+    const button = el('button', { class: 'icon-button', type: 'button', 'aria-label': label, title: label }, icon);
+    button.addEventListener('click', open);
+    return button;
+  };
 
   screen.append(
-    el('div', { class: 'titlebar' }, menuBtn, el('span', { class: 'id' }, 'SOLDUKU')),
+    el(
+      'div',
+      { class: 'titlebar' },
+      el('span', { class: 'id' }, 'SOLDUKU'),
+      el(
+        'div',
+        { class: 'titlebar-actions' },
+        themeToggle(ctx),
+        barButton('Stats', statsIcon(), () => ctx.openProgress()),
+        barButton('How to play', helpIcon(), () => ctx.openHelp()),
+        barButton('Settings', settingsIcon(), () => ctx.openSettings()),
+      ),
+    ),
     el(
       'div',
       { class: 'hero' },
@@ -327,6 +344,7 @@ export function openPicker(ctx: AppContext, level: Level): void {
   });
 }
 
+/** The menu inside a deal, whose bar has no room for the main page's four buttons. */
 export function openMainMenu(ctx: AppContext): void {
   openOverlay((close) => {
     const item = (label: string, run: () => void): HTMLButtonElement => {
@@ -344,13 +362,10 @@ export function openMainMenu(ctx: AppContext): void {
       el(
         'div',
         { class: 'menu-list' },
-        item('Theme', () => ctx.openTheme()),
         item('Settings', () => ctx.openSettings()),
-        item('Quick start', () => ctx.openIntro()),
         item('Progress', () => ctx.openProgress()),
         item('Scoring', () => ctx.openScoring()),
         item('Help', () => ctx.openHelp()),
-        item('About', () => toast('Solduku — solitaire meets sudoku')),
       ),
     );
   });

@@ -18,6 +18,7 @@ export const POOL_SIZE = 500;
 
 /** Time of day at the table, or the accessible set which overrides both. */
 export type Theme = 'night' | 'day' | 'contrast';
+export type DarkTheme = Exclude<Theme, 'day'>;
 
 /**
  * Which table you are playing on. Kept separate from the time of day so each
@@ -25,11 +26,11 @@ export type Theme = 'night' | 'day' | 'contrast';
  */
 export type Palette = 'newsprint' | 'baize' | 'claret' | 'midnight';
 
-export const PALETTES: { value: Palette; label: string; note: string }[] = [
-  { value: 'newsprint', label: 'Newsprint', note: 'A printed puzzle page' },
-  { value: 'baize', label: 'Baize', note: 'Green cloth and brass' },
-  { value: 'claret', label: 'Claret', note: 'Burgundy and gold' },
-  { value: 'midnight', label: 'Midnight', note: 'Cool cloth, warm accent' },
+export const PALETTES: { value: Palette; label: string }[] = [
+  { value: 'newsprint', label: 'Newsprint' },
+  { value: 'baize', label: 'Baize' },
+  { value: 'claret', label: 'Claret' },
+  { value: 'midnight', label: 'Midnight' },
 ];
 
 /** The value the stylesheet keys off: one attribute, so no theme outranks
@@ -70,6 +71,8 @@ export function legacyTrophyForScore(level: Level, score: number): TrophyTier {
 export interface Settings {
   /** Time of day. 'contrast' is the accessible high-contrast set. */
   theme: Theme;
+  /** What the night mode button brings back: the dark theme last in use, however it was chosen. */
+  darkTheme: DarkTheme;
   /** Which table the game is played on. */
   palette: Palette;
   /** Tint every cell the selected card could legally go — the training wheels. */
@@ -94,6 +97,7 @@ export const DEFAULT_SETTINGS: Settings = {
   /* Newsprint by daylight: a printed puzzle page is what the game is, and it
      is the brighter of the two to open on. Night is one tap away in Theme. */
   theme: 'day',
+  darkTheme: 'night',
   palette: 'newsprint',
   highlightLegal: true,
   showSafeMoves: false,
@@ -173,8 +177,24 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export const loadSettings = (): Settings => ({ ...DEFAULT_SETTINGS, ...read(KEY.settings, {}) });
+
+/**
+ * Settings as stored, with whatever they lack filled in. Those saved before the
+ * night mode button have no dark theme in them, and a player on High contrast
+ * must not be given Night by the default, so a dark theme in use always counts.
+ */
+function complete(stored: Partial<Settings>): Settings {
+  const settings = { ...DEFAULT_SETTINGS, ...stored };
+  if (settings.theme !== 'day') settings.darkTheme = settings.theme;
+  else if (settings.darkTheme !== 'contrast') settings.darkTheme = 'night';
+  return settings;
+}
+
+export const loadSettings = (): Settings => complete(read<Partial<Settings>>(KEY.settings, {}));
 export const saveSettings = (s: Settings): void => write(KEY.settings, s);
+
+/** What the night mode button does next: day from either dark theme, and back to the one last in use. */
+export const nextTheme = (s: Pick<Settings, 'theme' | 'darkTheme'>): Theme => (s.theme === 'day' ? s.darkTheme : 'day');
 
 interface Rewards {
   jokers: number;
@@ -428,7 +448,7 @@ export function importBackup(raw: unknown): { history: number; saves: number } {
     throw new Error('That backup contains a damaged saved deal');
   }
   for (const key of saveKeys()) localStorage.removeItem(key);
-  write(KEY.settings, { ...DEFAULT_SETTINGS, ...(backup.settings ?? {}) });
+  write(KEY.settings, complete(backup.settings ?? {}));
   write(KEY.history, backup.history);
   write(KEY.rewards, { ...loadRewards(), ...(backup.rewards ?? {}) });
   for (const save of backup.saves.slice(0, MAX_SAVES)) write(saveKeyFor(save.id), save);
@@ -532,7 +552,7 @@ export function mergeBackup(raw: unknown): { history: number; saves: number } {
   // never had any of its own, so a second arrival cannot undo a theme or a
   // joker-aid setting that was chosen here.
   if (localStorage.getItem(KEY.settings) === null) {
-    write(KEY.settings, { ...DEFAULT_SETTINGS, ...(backup.settings ?? {}) });
+    write(KEY.settings, complete(backup.settings ?? {}));
   }
 
   // The old address keeps its copy of a deal forever, and sends it again on

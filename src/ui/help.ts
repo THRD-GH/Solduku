@@ -1,15 +1,30 @@
 import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
+import type { AppContext } from './app-context.ts';
 
 /** The rules, short enough to read mid-deal. */
-export function openHelp(): void {
+export function openHelp(ctx: AppContext): void {
   openOverlay((close) => {
     const done = el('button', { class: 'btn wide' }, 'Close');
     done.addEventListener('click', close);
+    const other = (label: string, open: () => void): HTMLElement => {
+      const button = el('button', { class: 'btn', type: 'button' }, label);
+      button.addEventListener('click', () => {
+        close();
+        open();
+      });
+      return button;
+    };
     return el(
       'div',
       { class: 'panel' },
       el('h2', {}, 'How to play'),
+      el(
+        'div',
+        { class: 'tabs' },
+        other('Quick start', () => ctx.openIntro()),
+        other('Scoring', () => ctx.openScoring()),
+      ),
       el(
         'p',
         {},

@@ -42,7 +42,7 @@ export function openIntro(onDone: () => void): void {
           step('2', 'Play a card', 'Tap a card, then a highlighted cell. Its number cannot repeat in that row, column or box.', 'play'),
           step('3', 'Chase bonuses', 'Complete rows, columns and boxes. Same-suit cards make flushes; jokers and free slots can rescue a tight deal.', 'bonus'),
         ),
-        el('p', { class: 'intro-note' }, 'You can reopen this Quick Start from Menu at any time. Help has the full rules.'),
+        el('p', { class: 'intro-note' }, 'You can reopen this Quick Start from Help at any time. The full rules are there too.'),
         el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr; margin-top: 12px' }, later, start),
       );
     },

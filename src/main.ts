@@ -23,7 +23,7 @@ import {
   spendJokers,
   unplayedNumbers,
 } from './game/storage.ts';
-import type { History, SavedGame, Settings } from './game/storage.ts';
+import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
 import { themeAttribute } from './game/storage.ts';
 import { clear, el, setThemeColour } from './kit/dom.ts';
 import { buildMenu } from './ui/menu.ts';
@@ -33,7 +33,7 @@ import { openScoring } from './ui/scoring.ts';
 import { closeTopOverlay, onOverlayOpen, openOverlay, toast } from './ui/overlay.ts';
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
-import { openTheme } from './ui/theme.ts';
+import { paintThemeToggles } from './ui/theme-toggle.ts';
 import { openProgress } from './ui/progress.ts';
 import type { AppContext } from './ui/app-context.ts';
 
@@ -104,6 +104,19 @@ class App implements AppContext {
     this.guarded = true;
   }
 
+  /**
+   * The one way the theme changes, from the button on the bar or from Settings,
+   * so the dark theme to return to is remembered and the button shows the right
+   * icon either way.
+   */
+  setTheme(theme: Theme): void {
+    this.settings.theme = theme;
+    if (theme !== 'day') this.settings.darkTheme = theme;
+    saveSettings(this.settings);
+    this.applyTheme();
+    paintThemeToggles(this.settings);
+  }
+
   applyTheme(): void {
     document.documentElement.dataset.theme = themeAttribute(this.settings.theme, this.settings.palette);
     document.documentElement.dataset.cardBack = this.settings.cardBack;
@@ -145,7 +158,7 @@ class App implements AppContext {
   }
 
   openHelp(): void {
-    openHelp();
+    openHelp(this);
   }
 
   openIntro(): void {
@@ -157,10 +170,6 @@ class App implements AppContext {
 
   openSettings(): void {
     openSettings(this);
-  }
-
-  openTheme(): void {
-    openTheme(this);
   }
 
   openProgress(): void {
