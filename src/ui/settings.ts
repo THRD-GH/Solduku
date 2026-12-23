@@ -266,7 +266,7 @@ export function openSettings(ctx: AppContext): void {
       stacked('Theme', null, theme.node),
       stacked('Table', tableNote, table.node),
       stacked('Card back', 'Royal unlocks after 5 wins, Aurora after a Gold trophy.', cardBack.node),
-      stacked('Cards side in landscape', null, sidePicker('Left', 'Right', 'landscapeSide')),
+      stacked('Cards side in landscape', 'When the cards are beside the board.', sidePicker('Left', 'Right', 'landscapeSide')),
       stacked('Card orientation', null, sidePicker('Deck left', 'Deck right', 'deckSide')),
       toggle(
         'Show the timer',
