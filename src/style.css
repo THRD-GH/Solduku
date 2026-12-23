@@ -990,7 +990,7 @@ body {
 }
 
 /* Beside or under the board there is only as much room as the cards take. */
-@media (max-width: 460px), (orientation: landscape) and (max-height: 560px) {
+@media (max-width: 460px), (orientation: landscape) and (max-height: 699.98px) {
   .panel.hint-panel {
     padding: 8px 12px 10px;
   }
@@ -3956,15 +3956,18 @@ body {
   box-shadow: 0 6px 20px var(--shadow);
 }
 
-/* ---------- a phone held sideways ---------- */
+/* ---------- a low window: a phone held sideways, or a laptop ---------- */
 
 /*
  * Stacked, everything under the board would be a screen and a half down. So the
  * board takes the whole height, and the bar, the score, the cards and the tools
  * stand beside it. The board is square, so its side is whichever runs out
  * first: the height, or the width once the cards beside it have theirs.
+ *
+ * Every DanDoku game changes over at the same height, 790 px. The sizes here are
+ * for a phone, and a laptop has its own further down.
  */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 789.98px) {
   #app {
     align-items: flex-start;
   }
@@ -4108,6 +4111,193 @@ body {
   /* There is no room under the board, and the main page has it too. */
   .screen.play .build-stamp {
     display: none;
+  }
+}
+
+/* On a laptop there is room for bigger cards, and for words of the usual size. */
+@media (orientation: landscape) and (min-height: 560.02px) and (max-height: 789.98px) {
+  .screen.play {
+    --gap: 14px;
+    --board: min(720px, 100dvh - 16px, 100vw - 16px - var(--gap) - 300px);
+    --side: min(480px, 100vw - 16px - var(--gap) - var(--board));
+    /* A hand of five with the draw pile beside it is six cards wide. So are three
+       free cells with their three piles. */
+    --card-h: min(14dvh, 88px, (var(--side) - 66px) / 6 / 0.74);
+    padding: 8px;
+    gap: 8px var(--gap);
+    grid-template-columns: var(--board) var(--side);
+  }
+
+  .screen.play .titlebar {
+    min-height: 42px;
+    padding: 6px 8px;
+  }
+
+  .screen.play .tray {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .screen.play .tray-label {
+    font-size: 11px;
+  }
+
+  .screen.play .pcard .corner {
+    font-size: calc(var(--card-h) * 0.175);
+  }
+
+  .screen.play .pcard.ace .card-suit {
+    font-size: calc(var(--card-h) * 0.46);
+  }
+
+  .screen.play .pcard .jhat {
+    width: calc(var(--card-h) * 0.5);
+    height: calc(var(--card-h) * 0.5);
+  }
+
+  .screen.play .deck-back::before {
+    font-size: calc(var(--card-h) * 0.5);
+  }
+
+  .screen.play :is(.jokerpile, .bankpile) .jhat {
+    width: calc(var(--card-h) * 0.38);
+    height: calc(var(--card-h) * 0.38);
+  }
+
+  .screen.play .slotpile strong {
+    font-size: calc(var(--card-h) * 0.38);
+  }
+
+  .screen.play .game-actions .btn {
+    padding: 11px 2px;
+  }
+
+  .screen.play .game-actions .btn.icon {
+    width: 42px;
+  }
+}
+
+/* ---------- a window that is not quite high enough ---------- */
+
+/*
+ * The board at its full size needs 865 px with everything under it. From 790 px
+ * up to there, and in a lower window that is higher than it is wide, it gives way
+ * just as far as it has to, as on a phone held upright.
+ */
+@media (min-width: 561px) and (min-height: 790px) and (max-height: 864.98px),
+  (min-width: 561px) and (max-height: 864.98px) and (orientation: portrait) {
+  .screen.play {
+    /* Everything but the board, with the gaps between. */
+    --rest: 363px;
+    --board: max(240px, min(504px, 100dvh - var(--rest)));
+    padding-bottom: 8px;
+  }
+
+  /* More free cells than fit beside the piles take a second line. */
+  .screen.play:has(.free .pcard:nth-child(6)) {
+    --rest: 433px;
+  }
+
+  .screen.play > .board {
+    width: var(--board);
+    align-self: center;
+  }
+
+  .screen.play .cell {
+    font-size: calc(var(--board) * 0.065);
+  }
+
+  /* The strip that says a deal is lost takes the place of the lines under the
+     score bar, so the tools stay where they can be reached. */
+  .screen.play .doombar {
+    margin: -3px 0;
+    padding: 3px 4px 3px 10px;
+  }
+
+  .screen.play .doombar .btn {
+    padding: 4px 14px;
+  }
+
+  .scoretrack:has(+ .doombar:not([hidden])) :is(.scorebar-axis, .scorebar-caption) {
+    display: none;
+  }
+
+  /* The main page has it too. */
+  .screen.play .build-stamp {
+    display: none;
+  }
+}
+
+/* ---------- the main page in a low window ---------- */
+
+/*
+ * One column needs 944 px. In a lower window the belts stand beside the rest, so
+ * every deal can be started without scrolling.
+ */
+@media (min-width: 768px) and (min-height: 560.02px) and (max-height: 943.98px) {
+  .menu-screen {
+    max-width: 1000px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    /* The last row takes what the belts are higher than the rest. */
+    grid-template-rows: auto auto auto auto auto auto 1fr;
+    gap: 8px 16px;
+    align-content: start;
+    padding-bottom: 8px;
+  }
+
+  .menu-screen > * {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .menu-screen > .titlebar {
+    grid-column: 1 / -1;
+  }
+
+  /* The heading starts the left-hand column, level with the first belt. */
+  .menu-screen > .hero {
+    order: 1;
+  }
+
+  .menu-screen .hero h1 {
+    white-space: nowrap;
+  }
+
+  /* The six rows are as high as in one column if they can be, and share the height if not. */
+  .menu-screen > .levels {
+    grid-column: 2;
+    grid-row: 2 / -1;
+    min-height: min(627px, 100dvh - 66px);
+  }
+
+  .menu-screen .level {
+    flex: 1 1 auto;
+  }
+
+  .menu-screen > .home-highscores {
+    margin: 0;
+  }
+}
+
+/* Lower still, the belt goes beside its name and the rows need less height. */
+@media (min-width: 561px) and (min-height: 560.02px) and (max-height: 719.98px),
+  (min-width: 561px) and (max-width: 767.98px) and (min-height: 560.02px) and (max-height: 839.98px) {
+  .level.sol {
+    grid-template-columns: minmax(166px, 1fr) minmax(0, 1.8fr);
+    padding: 5px 8px;
+  }
+
+  .level-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: 2px 8px;
+  }
+
+  .level-head .beltmark {
+    grid-row: span 2;
   }
 }
 

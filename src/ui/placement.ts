@@ -9,8 +9,8 @@ const LEAST_WIDTH = 240;
  * Put a panel that is read against the board where it covers least of it.
  *
  * Under the board, if there is room with all its buttons in the window. On a
- * phone held sideways the board takes the whole height, so the panel goes
- * beside it. Anywhere else it moves up from the bottom edge just as far as it
+ * phone held sideways and in a low laptop window the board takes the whole
+ * height, so the panel goes beside it. Anywhere else it moves up from the bottom edge just as far as it
  * has to, over the last rows. `keepClear` are cells that must stay in sight:
  * with those, the first place that covers none of them is taken, or the one
  * that covers fewest.
@@ -21,7 +21,10 @@ export function placeByBoard(panel: HTMLElement, board: Element, keepClear: read
   const at = board.getBoundingClientRect();
   const wide = Math.min(PANEL_WIDTH, width - 4 * GAP);
   const middle = Math.max(2 * GAP, Math.min((at.left + at.right - wide) / 2, width - wide - 2 * GAP));
-  const room = Math.min(PANEL_WIDTH, width - at.right - 2 * GAP);
+  // What stands beside the board already, if anything does: a panel there lines up with it.
+  const next = board.nextElementSibling?.getBoundingClientRect();
+  const side = next && next.left >= at.right ? next.left : at.right + GAP;
+  const room = Math.min(PANEL_WIDTH, width - side - GAP);
 
   panel.style.position = 'absolute';
   panel.style.margin = '0';
@@ -42,7 +45,7 @@ export function placeByBoard(panel: HTMLElement, board: Element, keepClear: read
   };
   const beside = (): boolean => {
     if (room < LEAST_WIDTH) return false;
-    across(at.right + GAP, room);
+    across(side, room);
     top(lowest());
     return true;
   };
