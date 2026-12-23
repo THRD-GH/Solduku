@@ -193,9 +193,14 @@ class App implements AppContext {
     this.goMenu();
   }
 
-  private mount(node: HTMLElement): void {
+  /** Close the deal on screen, which also saves it. */
+  private leaveDeal(): void {
     this.play?.destroy();
     this.play = null;
+  }
+
+  private mount(node: HTMLElement): void {
+    this.leaveDeal();
     this.applyWakeLock();
     clear(this.root);
     this.root.append(node);
@@ -209,6 +214,9 @@ class App implements AppContext {
   goMenu(): void {
     this.ticket += 1;
     this.onMenu = true;
+    // The deal being left saves itself first. The menu is built from what is
+    // stored, and would otherwise not offer the deal the player has just left.
+    this.leaveDeal();
     this.mount(buildMenu(this));
     this.syncGuard();
   }
@@ -318,7 +326,7 @@ class App implements AppContext {
   private startGame(game: Game, spent = false): void {
     this.onMenu = false;
     this.armBack();
-    this.play?.destroy();
+    this.leaveDeal();
     clear(this.root);
     const screen = new PlayScreen(this, game, spent);
     this.play = screen;
