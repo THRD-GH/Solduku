@@ -29,7 +29,7 @@ import { SUPERSTAR_TIER, trophyBands, trophyForTarget } from '../core/scoring.ts
 import { beltMark, trophyIcon } from './glyphs.ts';
 import { buildStamp, el, formatTime } from '../kit/dom.ts';
 import { fireworks } from '../kit/fireworks.ts';
-import { confirmDialog, openOverlay, toast } from './overlay.ts';
+import { clearToast, confirmDialog, openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
 import { openMainMenu } from './menu.ts';
 import type { AppContext } from './app-context.ts';
@@ -1062,6 +1062,12 @@ export class PlayScreen {
       this.doomPanel();
       return;
     }
+    // The win panel has the score, and a message would cover it.
+    if (this.game.completed) {
+      clearToast();
+      this.finish();
+      return;
+    }
     if (result !== null && (result.units.length > 0 || result.riskBonus > 0 || result.questBonus > 0)) {
       const scoreEvents = result.units.map((u) =>
         u.flush
@@ -1075,10 +1081,6 @@ export class PlayScreen {
       toast(scoreEvents.join(' · '), result.units.some((u) => u.flush) || result.riskBonus > 0 || result.questBonus > 0);
     }
 
-    if (this.game.completed) {
-      this.finish();
-      return;
-    }
     this.save();
     if (this.game.dead) this.deadPanel();
   }
@@ -1180,8 +1182,7 @@ export class PlayScreen {
       },
       {
         dismissable: true,
-        overlayClass: 'board-adjacent',
-        anchor: this.board,
+        board: this.board,
         onClose: () => {
           this.stopFireworks?.();
           this.stopFireworks = null;
@@ -1189,7 +1190,10 @@ export class PlayScreen {
       },
     );
     // They stand on the panel's top edge and go off behind it, over the board.
-    this.stopFireworks = fireworks({ above: panel });
+    // The dojo is drawn in the middle of the window, so it needs the panel there.
+    const { left, right } = panel!.getBoundingClientRect();
+    const centred = Math.abs(left + right - document.documentElement.clientWidth) < 2;
+    this.stopFireworks = fireworks({ above: panel, dojo: centred });
   }
 
   /**

@@ -1,4 +1,5 @@
 import { el } from '../kit/dom.ts';
+import { placeByBoard } from './placement.ts';
 
 /**
  * Opens a modal panel. `build` receives a close callback so the content can
@@ -38,12 +39,17 @@ const TAP_GUARD_MS = 400;
 
 export function openOverlay(
   build: (close: () => void) => HTMLElement,
-  opts: { dismissable?: boolean; overlayClass?: string; anchor?: Element; onClose?: () => void } = {},
+  opts: {
+    dismissable?: boolean;
+    /** The board, for a panel that is read against it. The shade over the board is then lighter. */
+    board?: Element;
+    /** Cells of the board this panel must not cover. */
+    keepClear?: readonly Element[];
+    onClose?: () => void;
+  } = {},
 ): () => void {
   const dismissable = opts.dismissable ?? true;
-  const backdrop = el('div', {
-    class: `overlay guarded${opts.overlayClass ? ` ${opts.overlayClass}` : ''}`,
-  });
+  const backdrop = el('div', { class: `overlay guarded${opts.board ? ' by-board' : ''}` });
 
   // The panel is inert to begin with; the backdrop still swallows the tap, so
   // it cannot fall through to the game either.
@@ -54,18 +60,13 @@ export function openOverlay(
   }, TAP_GUARD_MS);
 
   const entry = { close: (): void => undefined };
-  const positionAtAnchor = (): void => {
-    if (!opts.anchor) return;
-    const { bottom } = opts.anchor.getBoundingClientRect();
-    backdrop.style.setProperty('--overlay-anchor-bottom', `${Math.max(0, Math.round(bottom))}px`);
-    backdrop.style.setProperty('--overlay-anchor-space', `${Math.max(220, Math.round(window.innerHeight - bottom - 18))}px`);
+  const place = (): void => {
+    if (opts.board) placeByBoard(panel, opts.board, opts.keepClear);
   };
-  positionAtAnchor();
-  if (opts.anchor) window.addEventListener('resize', positionAtAnchor);
   const close = (): void => {
     backdrop.remove();
     document.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('resize', positionAtAnchor);
+    window.removeEventListener('resize', place);
     opts.onClose?.();
     const at = stack.indexOf(entry);
     if (at >= 0) stack.splice(at, 1);
@@ -84,7 +85,8 @@ export function openOverlay(
     close();
   };
 
-  backdrop.append(build(close));
+  const panel = build(close);
+  backdrop.append(panel);
   if (dismissable) {
     backdrop.addEventListener('pointerdown', (e) => {
       if (guarded) return;
@@ -93,10 +95,15 @@ export function openOverlay(
   }
   document.addEventListener('keydown', onKey, true);
   document.body.append(backdrop);
+  place();
+  window.addEventListener('resize', place);
   return close;
 }
 
 let toastTimer: number | undefined;
+
+/** Take a message away before its time, when something has opened that it would cover. */
+export const clearToast = (): void => document.querySelector('.toast')?.remove();
 
 export function toast(message: string, emphatic = false): void {
   document.querySelector('.toast')?.remove();

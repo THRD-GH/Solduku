@@ -1230,19 +1230,11 @@ body {
   pointer-events: none;
 }
 
-/* A finished grid is worth studying. Keep the result just below it instead
-   of covering it, and let a tap anywhere outside the panel return to the
-   completed board. */
-.overlay.board-adjacent {
-  display: block;
-  padding: 0 16px 16px;
-  overflow-y: auto;
+/* A panel read against the board: a won deal is worth studying, and a hint
+   points at cells. placement.ts puts it where it covers least, and the shade
+   lets the board through. A tap anywhere outside the panel returns to it. */
+.overlay.by-board {
   background: rgb(0 0 0 / 0.12);
-}
-
-.overlay.board-adjacent .panel {
-  margin: calc(var(--overlay-anchor-bottom) + 10px) auto 16px;
-  max-height: var(--overlay-anchor-space);
 }
 
 /* The sum calculator is read against the board, so the board can be made
