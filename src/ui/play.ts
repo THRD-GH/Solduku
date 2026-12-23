@@ -731,8 +731,8 @@ export class PlayScreen {
     this.idBox.title = doomed ? 'The grid can no longer be completed' : '';
     this.doomBar.hidden = !doomed;
     this.timerBox.textContent = this.ctx.settings.showTimer ? formatTime(game.elapsedMs) : '';
-    this.undoBtn.disabled = !game.canUndo();
-    this.redoBtn.disabled = !game.canRedo();
+    this.undoBtn.disabled = this.finished || !game.canUndo();
+    this.redoBtn.disabled = this.finished || !game.canRedo();
   }
 
   /**
@@ -942,13 +942,23 @@ export class PlayScreen {
     return kept.length === 0 ? base : `${base} You keep the ${kept.join(' and ')} already spent here.`;
   }
 
+  /**
+   * The same in the middle of a deal as after a win: an empty board, a clock at
+   * 00:00, and everything that stops when a deal is won running again. Saved at
+   * once, so leaving straight away does not bring the old cards back.
+   */
   private doRestart(): void {
     this.game.restart();
+    this.finished = false;
+    this.lastTick = performance.now();
+    this.ctx.applyWakeLock();
     this.render();
     this.save();
   }
 
   private doUndo(): void {
+    // A win is on record, so its last card stays where it is.
+    if (this.finished) return;
     if (!this.game.undo()) {
       toast('That move cannot be taken back. The card drawn to replace it has been played.');
       this.render();

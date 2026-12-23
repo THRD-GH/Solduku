@@ -326,7 +326,18 @@ export function spendFreeSlot(): boolean {
   return true;
 }
 
-export const loadHistory = (): History => read<History>(KEY.history, {});
+/** A deal takes longer than this to win. A time below it shows as 00:00 and means the clock stood still. */
+const LEAST_TIME_MS = 1000;
+
+/** A best time of 0 on record is dropped: the deal stays won, and its next win sets the time. */
+function dropZeroTimes(history: History): History {
+  for (const record of Object.values(history)) {
+    if (record?.bestTimeMs !== undefined && record.bestTimeMs < LEAST_TIME_MS) delete record.bestTimeMs;
+  }
+  return history;
+}
+
+export const loadHistory = (): History => dropZeroTimes(read<History>(KEY.history, {}));
 export const saveHistory = (h: History): void => write(KEY.history, h);
 
 /** Deals are saved one key per puzzle, so every unfinished deal keeps its own
@@ -518,7 +529,7 @@ export function mergeBackup(raw: unknown): { history: number; saves: number } {
 
   const history = loadHistory();
   let touched = 0;
-  for (const [id, record] of Object.entries(backup.history)) {
+  for (const [id, record] of Object.entries(dropZeroTimes(backup.history))) {
     if (!record || typeof record !== 'object') continue;
     const merged = mergeRecord(history[id], record);
     // Only what actually moved is counted. Every visit carries the whole
@@ -718,7 +729,7 @@ export function markFinished(
     finished: true,
     released: false,
     ...(improvedScore ? { bestScore: score, bestAt: now } : {}),
-    ...(details && (rec.bestTimeMs === undefined || details.elapsedMs < rec.bestTimeMs)
+    ...(details && details.elapsedMs >= LEAST_TIME_MS && (rec.bestTimeMs === undefined || details.elapsedMs < rec.bestTimeMs)
       ? { bestTimeMs: details.elapsedMs }
       : {}),
     ...(details && (rec.mostFlushes === undefined || details.flushes > rec.mostFlushes)

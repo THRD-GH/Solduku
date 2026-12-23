@@ -67,6 +67,17 @@ test('restart keeps bank tokens already spent into the deal', () => {
   assert.equal(g.score, 0);
 });
 
+test('restart starts the clock again', () => {
+  const g = deal(2, 4);
+  g.elapsedMs = 95_000;
+  g.place({ kind: 'hand', index: 0 }, g.legalCells(g.hand[0])[0]);
+  g.restart();
+  assert.equal(g.elapsedMs, 0);
+  assert.ok(g.placed.every((c) => c === null));
+  assert.equal(g.canUndo(), false);
+  assert.equal(g.canRedo(), false);
+});
+
 test('every aid is counted, from all three sources', () => {
   const level = 1;
   const base = LEVEL_CONFIG[level].jokers;

@@ -1021,6 +1021,7 @@ export class Game {
     this.rescuedWithJoker = false;
     this.deckPos = 0;
     this.score = 0;
+    this.elapsedMs = 0;
     this.scoredUnits.clear();
     this.flushUnits.clear();
     this.selected = null;
