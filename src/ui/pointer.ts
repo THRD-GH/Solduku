@@ -66,20 +66,18 @@ export const takePress = (node: HTMLElement): void => {
   dealtWith = node;
 };
 
-/** The control each finger, or the mouse, was pressed on. */
-const pressedOn = new Map<number, HTMLElement>();
+/** The control each press began on, by pointer, so that a second finger does not cancel the first. */
+const startedOn = new Map<number, HTMLElement>();
 
 const early = { capture: true, passive: true };
 window.addEventListener('pointerdown', (e) => {
   lastPointer = performance.now();
   dealtWith = null;
-  pressedOn.delete(e.pointerId);
+  startedOn.delete(e.pointerId);
 }, early);
 window.addEventListener('pointerup', () => {
   lastPointer = performance.now();
 }, early);
-
-window.addEventListener('pointercancel', (e) => pressedOn.delete(e.pointerId), early);
 
 /** A finger's or a mouse's click. A key and a screen reader send 0 for `detail`. */
 const fromPointer = (e: MouseEvent): boolean =>
@@ -138,7 +136,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
 
   target.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    pressedOn.set(e.pointerId, target);
+    startedOn.set(e.pointerId, target);
     downIndex = index(e);
     if (downIndex < 0) return;
     longFired = false;
@@ -154,8 +152,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   target.addEventListener('pointerup', (e) => {
     // A finger that lands on the shade of a panel closes it and lifts over what
     // is behind. That is not a tap here: the press has to have begun here too.
-    if (pressedOn.get(e.pointerId) !== target) return;
-    pressedOn.delete(e.pointerId);
+    if (startedOn.get(e.pointerId) !== target) return;
     dealtWith = target;
     cancel();
     if (longFired) {
