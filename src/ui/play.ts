@@ -444,8 +444,8 @@ export class PlayScreen {
     bindTap(
       this.board,
       { onTap: (i) => this.onCellTap(i), forgiveDrift: true },
-      (e) => {
-        const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
+      (node) => {
+        const cell = node.closest<HTMLElement>('.cell');
         return cell ? Number(cell.dataset.index) : -1;
       },
     );

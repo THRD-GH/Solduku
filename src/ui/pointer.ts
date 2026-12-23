@@ -37,6 +37,9 @@ export interface TapOptions {
 
 const DEFAULT_LONG_MS = 450;
 
+/** A finger rolls a little as it lifts. Further than this and it was moved on purpose. */
+const SLID_PX = 10;
+
 /** How stale the first of two taps may be and still count as a double-click. */
 const DOUBLE_WINDOW_MS = 900;
 
@@ -98,12 +101,6 @@ window.addEventListener(
   true,
 );
 
-/** Whether the finger or the mouse is still over this control. A touch goes on reporting to it wherever it slides. */
-const isOver = (node: HTMLElement, e: PointerEvent): boolean => {
-  const box = node.getBoundingClientRect();
-  return e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-};
-
 /**
  * Binds the tap / long-press / double-click trio the reference app uses.
  *
@@ -112,11 +109,13 @@ const isOver = (node: HTMLElement, e: PointerEvent): boolean => {
  * `onDouble` *after* having already had `onTap`, and is expected to undo the
  * tap before applying the stronger action.
  */
-export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Event) => number): void {
+export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (node: Element) => number): void {
   const longMs = opts.longMs ?? DEFAULT_LONG_MS;
   let timer: number | undefined;
   let longFired = false;
   let downIndex = -1;
+  let downX = 0;
+  let downY = 0;
   /**
    * The last two taps. A double-click only counts when both of them hit the
    * same target: browsers fire dblclick for two quick clicks on *different*
@@ -131,7 +130,8 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     (opts.onDouble ?? opts.onLong)?.(i);
   };
 
-  const index = (e: Event): number => (indexOf ? indexOf(e) : 0);
+  const indexAt = (node: Element): number => (indexOf ? indexOf(node) : 0);
+  const index = (e: Event): number => indexAt(e.target as Element);
 
   const cancel = (): void => {
     if (timer !== undefined) {
@@ -144,9 +144,11 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     startedOn.set(e.pointerId, target);
     downIndex = index(e);
-    if (downIndex < 0) return;
+    downX = e.clientX;
+    downY = e.clientY;
     longFired = false;
     cancel();
+    if (downIndex < 0) return;
     timer = window.setTimeout(() => {
       longFired = true;
       timer = undefined;
@@ -161,19 +163,23 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     if (startedOn.get(e.pointerId) !== target) return;
     dealtWith = target;
     cancel();
-    // Where a hold means nothing, a slow tap is still a tap. Taking the finger
-    // away before lifting it stays the way out of one.
-    if (longFired && (opts.onLong || !isOver(target, e))) {
+    if (longFired && opts.onLong) {
       // Swallow the click that follows a long-press, and the gesture with it.
       e.preventDefault();
       recentTaps.length = 0;
       return;
     }
 
-    const lifted = index(e);
+    // Where a hold means nothing, a slow tap is still a tap. But a finger that was
+    // held and then moved was put right on purpose: it means the place it has come
+    // to, or nothing if that is off the grid. A touch goes on reporting the place
+    // where it began, so look up what is under it.
+    const slid = longFired && Math.hypot(e.clientX - downX, e.clientY - downY) > SLID_PX;
+    const under = slid ? document.elementFromPoint(e.clientX, e.clientY) : null;
+    const lifted = !slid ? index(e) : under && target.contains(under) ? indexAt(under) : -1;
     // Where the finger came up, or where it went down if it came up somewhere
     // that means nothing — off the grid, or on the gap between two keys.
-    const i = lifted >= 0 ? lifted : downIndex;
+    const i = lifted >= 0 || slid ? lifted : downIndex;
     if (i < 0) return;
     if (i !== downIndex && !opts.forgiveDrift) return;
 
