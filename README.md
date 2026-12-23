@@ -35,6 +35,10 @@ and storage model.
   Pile during play; either way, they are spent.
 - **Bonus free slots** — every tenth first-time deal win earns one single-use
   bonus free slot, which can be added from its own pile during a deal.
+- **Left or right** — in Settings, under Display. "Cards side in landscape" is the
+  side of the board the cards stand on when they are beside it: on a phone held
+  sideways and in a window lower than 790 px. "Card orientation" puts the deck at the
+  left or the right end of the hand, with the piles and the tools to match.
 
 ## Levels
 

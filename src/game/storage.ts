@@ -68,6 +68,8 @@ export function legacyTrophyForScore(level: Level, score: number): TrophyTier {
   return 0;
 }
 
+export type Side = 'left' | 'right';
+
 export interface Settings {
   /** Time of day. 'contrast' is the accessible high-contrast set. */
   theme: Theme;
@@ -84,6 +86,10 @@ export interface Settings {
   /** Banked jokers to add to the next newly dealt puzzle. */
   jokerSpend: number;
   cardBack: CardBack;
+  /** The side of the board the cards and the tools stand on when they are beside it. */
+  landscapeSide: Side;
+  /** Which end of the hand the deck is at. The free cells with their piles and the tools go with it. */
+  deckSide: Side;
   /** Hold a wake lock while a deal is open, so the screen stops dimming. */
   keepAwake: boolean;
   showTimer: boolean;
@@ -104,6 +110,8 @@ export const DEFAULT_SETTINGS: Settings = {
   jokerAid: 'off',
   jokerSpend: 0,
   cardBack: 'classic',
+  landscapeSide: 'right',
+  deckSide: 'right',
   keepAwake: true,
   showTimer: true,
   warnDeadGrid: true,
@@ -187,6 +195,8 @@ function complete(stored: Partial<Settings>): Settings {
   const settings = { ...DEFAULT_SETTINGS, ...stored };
   if (settings.theme !== 'day') settings.darkTheme = settings.theme;
   else if (settings.darkTheme !== 'contrast') settings.darkTheme = 'night';
+  if (settings.landscapeSide !== 'left') settings.landscapeSide = 'right';
+  if (settings.deckSide !== 'left') settings.deckSide = 'right';
   return settings;
 }
 

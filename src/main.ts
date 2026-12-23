@@ -174,6 +174,8 @@ class App implements AppContext {
   applyTheme(): void {
     document.documentElement.dataset.theme = themeAttribute(this.settings.theme, this.settings.palette);
     document.documentElement.dataset.cardBack = this.settings.cardBack;
+    document.documentElement.dataset.beside = this.settings.landscapeSide;
+    document.documentElement.dataset.deck = this.settings.deckSide;
     setThemeColour(chromeColour());
   }
 

@@ -23,8 +23,9 @@ export function placeByBoard(panel: HTMLElement, board: Element, keepClear: read
   const middle = Math.max(2 * GAP, Math.min((at.left + at.right - wide) / 2, width - wide - 2 * GAP));
   // What stands beside the board already, if anything does: a panel there lines up with it.
   const next = board.nextElementSibling?.getBoundingClientRect();
-  const side = next && next.left >= at.right ? next.left : at.right + GAP;
-  const room = Math.min(PANEL_WIDTH, width - side - GAP);
+  const onLeft = next !== undefined && next.right <= at.left;
+  const edge = onLeft ? next.right : next && next.left >= at.right ? next.left : at.right + GAP;
+  const room = Math.min(PANEL_WIDTH, (onLeft ? edge : width - edge) - GAP);
 
   panel.style.position = 'absolute';
   panel.style.margin = '0';
@@ -45,7 +46,7 @@ export function placeByBoard(panel: HTMLElement, board: Element, keepClear: read
   };
   const beside = (): boolean => {
     if (room < LEAST_WIDTH) return false;
-    across(side, room);
+    across(onLeft ? edge - room : edge, room);
     top(lowest());
     return true;
   };

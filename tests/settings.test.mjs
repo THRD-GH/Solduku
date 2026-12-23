@@ -58,7 +58,7 @@ test('settings already saved are read as they were', () => {
     introSeen: true,
   };
   stored(mine);
-  assert.deepEqual(loadSettings(), { ...mine, darkTheme: 'night' });
+  assert.deepEqual(loadSettings(), { ...mine, darkTheme: 'night', landscapeSide: 'right', deckSide: 'right' });
 });
 
 test('an older backup keeps High contrast too, restored or arriving in a link', () => {
@@ -73,4 +73,27 @@ test('an older backup keeps High contrast too, restored or arriving in a link', 
   stored(null);
   mergeBackup(backup);
   assert.equal(JSON.parse(kept.get(KEY)).darkTheme, 'contrast');
+});
+
+test('the cards and the deck are on the right, unless the player says otherwise', () => {
+  const sides = () => [loadSettings().landscapeSide, loadSettings().deckSide];
+  stored(null);
+  assert.deepEqual(sides(), ['right', 'right']);
+  stored({ theme: 'day', landscapeSide: 'left', deckSide: 'up' });
+  assert.deepEqual(sides(), ['left', 'right']);
+
+  stored({ landscapeSide: 'left', deckSide: 'left' });
+  const backup = JSON.parse(JSON.stringify(exportBackup()));
+  stored(null);
+  importBackup(backup);
+  assert.deepEqual(sides(), ['left', 'left']);
+
+  // A backup from before there were these two.
+  delete backup.settings.landscapeSide;
+  delete backup.settings.deckSide;
+  importBackup(backup);
+  assert.deepEqual(sides(), ['right', 'right']);
+  stored(null);
+  mergeBackup(backup);
+  assert.deepEqual(sides(), ['right', 'right']);
 });

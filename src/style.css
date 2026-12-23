@@ -692,37 +692,6 @@ body {
   gap: 8px;
 }
 
-/*
- * Keypad on the right: the digits go under a right thumb and the action
- * buttons cross to the other side. Left is the default and the layout the
- * reference app uses. One flip covers both orientations — in landscape the
- * controls sit beside the board, so reversing them lands the keypad out at
- * the edge on the same side.
- */
-:root[data-keypad='right'] .controls {
-  flex-direction: row-reverse;
-}
-
-/*
- * The mirror goes all the way down: New, Restart, the clock and Pause belong
- * out at the screen edge whichever side the controls are on, so their strips
- * reverse too. `direction` is what flips a grid's columns; each button is put
- * back to ltr so its own text is unaffected. The digits themselves never
- * mirror — 1-9 has one order.
- */
-:root[data-keypad='right'] .controls .actions {
-  direction: rtl;
-}
-
-:root[data-keypad='right'] .controls .actions > * {
-  direction: ltr;
-}
-
-:root[data-keypad='right'] .under-keys,
-:root[data-keypad='right'] .under-actions {
-  flex-direction: row-reverse;
-}
-
 /* Two columns, each with a strip of its own underneath. */
 .controls-left {
   flex: 0 0 54%;
@@ -1730,23 +1699,6 @@ body {
   grid-template-columns: 126px minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
-}
-
-/* The calculator's digits go on the same side as the ones you play with —
-   placed explicitly rather than by direction, so the 3x3 pad inside is not
-   itself mirrored. */
-:root[data-keypad='right'] .calc-body {
-  grid-template-columns: minmax(0, 1fr) 126px;
-}
-
-:root[data-keypad='right'] .calc-body > .calc-left {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-:root[data-keypad='right'] .calc-body > .results {
-  grid-column: 1;
-  grid-row: 1;
 }
 
 .calc-left {
@@ -3956,6 +3908,30 @@ body {
   box-shadow: 0 6px 20px var(--shadow);
 }
 
+/* ---------- the deck at the left-hand end ---------- */
+
+/*
+ * "Card orientation: Deck left" is the tray and the tools in a mirror. The cards
+ * themselves keep their order, and undo stays to the left of redo, because the
+ * two arrows point outwards.
+ */
+:root[data-deck='left'] :is(.hand-row, .free-row, .free-cells, .piles, .game-actions) {
+  flex-direction: row-reverse;
+}
+
+:root[data-deck='left'] .cardrow {
+  justify-content: flex-end;
+}
+
+:root[data-deck='left'] :is(.deckpile, .piles) {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+:root[data-deck='left'] .game-actions [aria-label='Redo'] {
+  order: -1;
+}
+
 /* ---------- a low window: a phone held sideways, or a laptop ---------- */
 
 /*
@@ -4111,6 +4087,21 @@ body {
   /* There is no room under the board, and the main page has it too. */
   .screen.play .build-stamp {
     display: none;
+  }
+}
+
+/* The other way round, for "Cards side in landscape: Left". */
+@media (orientation: landscape) and (max-height: 789.98px) {
+  :root[data-beside='left'] .screen.play {
+    grid-template-columns: minmax(0, 480px) var(--board);
+  }
+
+  :root[data-beside='left'] .screen.play > * {
+    grid-column: 1;
+  }
+
+  :root[data-beside='left'] .screen.play > .board {
+    grid-column: 2;
   }
 }
 

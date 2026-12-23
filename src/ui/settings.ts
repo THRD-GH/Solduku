@@ -1,5 +1,5 @@
 import { exportBackup, importBackup, jokerBank, PALETTES, saveSettings, unlockedCardBacks } from '../game/storage.ts';
-import type { CardBack, JokerAid, Palette, Theme } from '../game/storage.ts';
+import type { CardBack, JokerAid, Palette, Side, Theme } from '../game/storage.ts';
 import { el, many } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
@@ -247,10 +247,27 @@ export function openSettings(ctx: AppContext): void {
       { disabled: (value) => !unlocked.has(value) },
     );
 
+    /** Left or right, and the page shows it at once, in the middle of a deal too. */
+    const sidePicker = (left: string, right: string, key: 'landscapeSide' | 'deckSide'): HTMLElement =>
+      picker<Side>(
+        [
+          { value: 'left', label: left },
+          { value: 'right', label: right },
+        ],
+        () => settings[key],
+        (value) => {
+          settings[key] = value;
+          saveSettings(settings);
+          ctx.applyTheme();
+        },
+      ).node;
+
     const displayRows = [
       stacked('Theme', null, theme.node),
       stacked('Table', tableNote, table.node),
       stacked('Card back', 'Royal unlocks after 5 wins, Aurora after a Gold trophy.', cardBack.node),
+      stacked('Cards side in landscape', null, sidePicker('Left', 'Right', 'landscapeSide')),
+      stacked('Card orientation', null, sidePicker('Deck left', 'Deck right', 'deckSide')),
       toggle(
         'Show the timer',
         'The clock keeps running either way.',
