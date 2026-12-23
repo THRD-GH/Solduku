@@ -14,6 +14,9 @@ export const onOverlayOpen = (fn: () => void): void => {
   onOpen = fn;
 };
 
+/** How many panels are open. While any is, the keyboard belongs to it and not to the board. */
+export const overlaysOpen = (): number => stack.length;
+
 /** Close the innermost open panel. True if there was one. */
 export function closeTopOverlay(): boolean {
   const top = stack[stack.length - 1];
@@ -37,6 +40,15 @@ export function closeTopOverlay(): boolean {
  */
 const TAP_GUARD_MS = 400;
 
+/** For the name each panel is announced by. */
+let headings = 0;
+
+/** What Tab stops at inside a panel, in order. */
+const stops = (panel: HTMLElement): HTMLElement[] =>
+  [...panel.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')].filter(
+    (node) => node.tabIndex >= 0 && !node.hasAttribute('disabled') && node.getClientRects().length > 0,
+  );
+
 export function openOverlay(
   build: (close: () => void) => HTMLElement,
   opts: {
@@ -59,33 +71,61 @@ export function openOverlay(
     backdrop.classList.remove('guarded');
   }, TAP_GUARD_MS);
 
+  /** Where the keyboard was, to go back there afterwards. */
+  const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
   const entry = { close: (): void => undefined };
   const place = (): void => {
     if (opts.board) placeByBoard(panel, opts.board, opts.keepClear);
   };
   const close = (): void => {
+    const at = stack.indexOf(entry);
+    if (at < 0) return;
+    const onTop = at === stack.length - 1;
+    stack.splice(at, 1);
     backdrop.remove();
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', place);
+    if (onTop && before?.isConnected) before.focus({ preventScroll: true });
     opts.onClose?.();
-    const at = stack.indexOf(entry);
-    if (at >= 0) stack.splice(at, 1);
   };
   entry.close = close;
   stack.push(entry);
   onOpen?.();
 
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || !dismissable) return;
     // Every open panel listens on the document, and listeners on one node all
     // run unless the event is stopped at once. So only the panel on top
     // answers, and it answers alone: one press, one panel, as with Back.
     if (stack[stack.length - 1] !== entry) return;
-    e.stopImmediatePropagation();
-    close();
+    if (e.key === 'Escape' && dismissable) {
+      e.stopImmediatePropagation();
+      close();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    // Tab goes round inside the panel, never out to what is behind it.
+    const all = stops(panel);
+    const here = document.activeElement;
+    const inside = here instanceof HTMLElement && here !== panel && panel.contains(here);
+    const end = e.shiftKey ? all[0] : all[all.length - 1];
+    if (inside && here !== end) return;
+    e.preventDefault();
+    (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
   };
 
   const panel = build(close);
+  // Announced as a dialog, by its heading, or by its question if it has none.
+  const heading = panel.querySelector('h2') ?? panel.querySelector('p');
+  if (heading) {
+    heading.id ||= `panel-heading-${++headings}`;
+    panel.setAttribute('aria-labelledby', heading.id);
+  }
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  // The keyboard goes to the panel itself and not to its first button, or a
+  // second Enter would press something nobody had read yet.
+  panel.tabIndex = -1;
   backdrop.append(panel);
   if (dismissable) {
     backdrop.addEventListener('pointerdown', (e) => {
@@ -97,6 +137,7 @@ export function openOverlay(
   document.body.append(backdrop);
   place();
   window.addEventListener('resize', place);
+  panel.focus({ preventScroll: true });
   return close;
 }
 

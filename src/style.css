@@ -1302,6 +1302,13 @@ body {
   box-shadow: 0 10px 40px var(--shadow);
 }
 
+/* A panel takes the keyboard when it opens. That is not a button to be shown as
+   chosen, so it gets no ring; what Tab reaches inside it does. */
+.panel:focus,
+.paused:focus {
+  outline: none;
+}
+
 .panel h2 {
   margin: 0 0 10px;
   font-size: 19px;

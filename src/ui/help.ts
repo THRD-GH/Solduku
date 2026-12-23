@@ -94,6 +94,14 @@ export function openHelp(ctx: AppContext): void {
         'Levels grade the sudoku underneath by the solving techniques it demands, from singles-only up to grids beyond the technique stack. ',
         'Harder levels also deal fewer givens, a smaller hand and fewer free cells.',
       ),
+      el('h3', {}, 'Keyboard'),
+      el(
+        'ul',
+        {},
+        el('li', {}, '1 to 9 pick a card with that number from your hand, or from the free cells if the hand has none. A also picks an ace, and 0 or J a joker.'),
+        el('li', {}, 'Z or U takes back a move, and so does Ctrl+Z. Y, Shift+Z, Ctrl+Y or Ctrl+Shift+Z puts it back. On a Mac, use Cmd instead of Ctrl.'),
+        el('li', {}, 'S opens Scoring. Escape closes a panel, ends a pause, or lets go of the card you picked.'),
+      ),
       el('div', { class: 'panel-footer' }, done),
     );
   });

@@ -288,6 +288,17 @@ const HINT_REASONS: Record<string, string> = {
   'x-wing': 'A digit is restricted to matching two-row and two-column positions, ruling it out from the other cells in those columns.',
 };
 
+/**
+ * The digit a key stands for, 0 being the joker's, or null. Read from the key's
+ * place on the keyboard, since with Shift held `key` is a sign, and which sign
+ * depends on the country.
+ */
+function digitOf(e: KeyboardEvent): number | null {
+  const place = /^Digit([0-9])$/.exec(e.code);
+  if (place) return Number(place[1]);
+  return /^[0-9]$/.test(e.key) ? Number(e.key) : null;
+}
+
 const cellName = (cell: number): string => `R${Math.floor(cell / 9) + 1}C${(cell % 9) + 1}`;
 
 export class PlayScreen {
@@ -323,6 +334,8 @@ export class PlayScreen {
   private lastTick = performance.now();
   private finished = false;
   private pauseNode: HTMLElement | null = null;
+  /** Where the keyboard was before the pause. */
+  private focusBefore: HTMLElement | null = null;
   /** Stops the fireworks, if they are still going. */
   private stopFireworks: (() => void) | null = null;
 
@@ -571,7 +584,7 @@ export class PlayScreen {
 
     const node = el(
       'div',
-      { class: 'paused', role: 'dialog', 'aria-label': 'Paused' },
+      { class: 'paused', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused', tabindex: -1 },
       el(
         'div',
         {},
@@ -581,7 +594,13 @@ export class PlayScreen {
     );
     this.pauseNode = node;
     bindTap(node, { onTap: () => toast('Hold to continue'), onLong: () => this.resume() });
+    // As with any panel: nothing behind it can be reached with Tab and pressed.
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') e.preventDefault();
+    });
+    this.focusBefore = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.append(node);
+    node.focus({ preventScroll: true });
   }
 
   resume(): void {
@@ -591,6 +610,7 @@ export class PlayScreen {
     this.lastTick = performance.now();
     this.pauseNode?.remove();
     this.pauseNode = null;
+    if (this.focusBefore?.isConnected) this.focusBefore.focus({ preventScroll: true });
     this.ctx.applyWakeLock();
   }
 
@@ -864,33 +884,37 @@ export class PlayScreen {
       if (e.key === 'Escape') this.resume();
       return;
     }
-    if (e.key === 'Escape') {
+    const key = e.key.toLowerCase();
+    // With Ctrl, Alt or Cmd the key is the browser's. Only undo and redo are ours.
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      const undo = key === 'z' && !e.shiftKey;
+      const redo = key === 'y' || (key === 'z' && e.shiftKey);
+      if (e.altKey || (!undo && !redo)) return;
+      e.preventDefault();
+      if (undo) this.doUndo();
+      else this.doRedo();
+      return;
+    }
+    if (key === 'escape') {
       this.game.selected = null;
       this.render();
       return;
     }
-    if (e.key === 'z' || e.key === 'u') {
-      this.doUndo();
-      return;
-    }
-    if (e.key === 'y') {
+    if (key === 'y' || (key === 'z' && e.shiftKey)) {
       this.doRedo();
       return;
     }
-    if (e.key >= '1' && e.key <= '9') {
-      this.selectDigit(Number(e.key));
+    if (key === 'z' || key === 'u') {
+      this.doUndo();
       return;
     }
+    // The rest pick a card or open a panel, so a key held down counts once.
+    if (e.repeat) return;
+    const digit = digitOf(e);
     // The ace answers to its letter as well as to its digit.
-    if (e.key === 'a' || e.key === 'A') {
-      this.selectDigit(1);
-      return;
-    }
-    if (e.key === 'j' || e.key === '0') {
-      this.selectDigit(0);
-      return;
-    }
-    if (e.key === 's') this.ctx.openScoring();
+    if (digit !== null || key === 'a') this.selectDigit(digit ?? 1);
+    else if (key === 'j') this.selectDigit(0);
+    else if (key === 's') this.ctx.openScoring();
   }
 
   private isSelected(zone: Zone): boolean {

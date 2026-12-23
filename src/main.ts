@@ -30,7 +30,7 @@ import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import { openIntro } from './ui/intro.ts';
 import { openScoring } from './ui/scoring.ts';
-import { closeTopOverlay, onOverlayOpen, openOverlay, toast } from './ui/overlay.ts';
+import { closeTopOverlay, onOverlayOpen, openOverlay, overlaysOpen, toast } from './ui/overlay.ts';
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
 import { paintThemeToggles } from './ui/theme-toggle.ts';
@@ -59,7 +59,10 @@ class App implements AppContext {
     this.applyTheme();
 
     this.guardBackButton();
-    document.addEventListener('keydown', (e) => this.play?.handleKey(e));
+    // An open panel has the keyboard to itself.
+    document.addEventListener('keydown', (e) => {
+      if (overlaysOpen() === 0) this.play?.handleKey(e);
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.play?.pause();
       this.applyWakeLock();
