@@ -270,7 +270,7 @@ class App implements AppContext {
           { class: 'panel won' },
           el('div', { class: 'spinner' }),
           el('h2', {}, `Dealing ${formatPuzzleId(id)}`),
-          el('p', { class: 'summary' }, 'Digging the givens and proving one solution.'),
+          el('p', { class: 'summary' }, 'Making a grid with exactly one solution.'),
           cancel,
         );
       },

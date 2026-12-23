@@ -76,22 +76,22 @@ export function openScoring(game: Game | null): void {
         el(
           'li',
           {},
-          'Pick a flush target early. A box with few givens is the best canvas: more open cells means more cards, and the payout is per card.',
+          'Pick a flush target early. A box with few givens is best, because a flush pays per card.',
         ),
         el(
           'li',
           {},
-          'Funnel one suit toward that unit and dump its digits elsewhere when they arrive in the wrong suit. A single off-suit card kills the flush for good.',
+          'Play one suit into that unit. One card of another suit loses the flush.',
         ),
         el(
           'li',
           {},
-          'Free cells are flush insurance: stash the right digit in the wrong suit rather than poison the target unit.',
+          'If a card has the right digit but the wrong suit, park it in a free cell.',
         ),
         el(
           'li',
           {},
-          'Spend the joker where it pays twice: as the last card of a flush it keeps the bonus alive and rescues a digit the deck no longer holds.',
+          'A joker is worth most as the last card of a flush, because it counts as the suit you need.',
         ),
         el(
           'li',
@@ -101,7 +101,7 @@ export function openScoring(game: Game | null): void {
         el(
           'li',
           {},
-          'The placement points take care of themselves; the game is won and lost on which units complete pure. Two live flushes beat five dead certainties.',
+          'Most of the extra points come from flushes, so protect the ones you can still finish.',
         ),
       ),
     );

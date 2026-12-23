@@ -102,7 +102,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
     el(
       'p',
       { class: 'hint-line' },
-      'Sudoku rules place the cards; solitaire luck deals them. Levels grade the logic the grid demands.',
+      'Harder belts need harder sudoku techniques.',
     ),
     // Which build a phone is actually running is worth being able to check,
     // but it is the last thing worth reading — so it closes the page.
@@ -222,8 +222,8 @@ const LEVEL_GUIDE: Record<Level, string> = {
   2: 'Locked candidates appear: a number trapped in one box line can be ruled out from the rest of that row or column.',
   3: 'Look for small candidate groups and occasional x-wings. The grid rewards a little more scanning before you commit.',
   4: 'Logic gets you close, then one carefully checked branch may be needed to break the last uncertainty.',
-  5: 'Expect two layers of branching beyond standard logic. Card storage becomes as important as the sudoku deductions.',
-  6: 'The deepest puzzles need sustained trial and error. Keep options open, use your storage deliberately, and plan ahead.',
+  5: 'Expect two layers of branching beyond standard logic. Free cells matter more here.',
+  6: 'These need a lot of trial and error. Keep free cells open and plan ahead.',
 };
 
 /** Tap a level title to understand both its sudoku and solitaire difficulty. */
@@ -242,7 +242,7 @@ function openLevelInfo(level: Level): void {
       el('p', { class: 'summary' }, `Sudoku focus: ${LEVEL_LOGIC[level]}.`),
       el('h3', {}, 'What changes'),
       el('p', {}, LEVEL_GUIDE[level]),
-      el('h3', {}, 'Card pressure'),
+      el('h3', {}, 'Cards and space'),
       el('p', {}, 'Harder levels reveal fewer givens and give you less room to hold cards.'),
       el(
         'div',

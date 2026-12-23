@@ -33,7 +33,7 @@ export function openIntro(onDone: () => void): void {
         'div',
         { class: 'panel intro-panel' },
         el('p', { class: 'intro-kicker' }, 'WELCOME TO SOLDUKU'),
-        el('h2', {}, 'Sudoku, dealt like solitaire'),
+        el('h2', {}, 'How Solduku works'),
         el('p', { class: 'summary' }, 'Build a valid sudoku grid using the cards you draw. Every deal has one solution. How you reach it is up to you.'),
         el(
           'div',

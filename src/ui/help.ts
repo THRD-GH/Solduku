@@ -37,7 +37,7 @@ export function openHelp(ctx: AppContext): void {
         'p',
         {},
         'Tap a card, then tap a highlighted cell. A card may go anywhere its digit is legal: no repeat in the row, column or box. ',
-        'You are not asked to match the hidden solution, only to stay legal… but stray too far and the deal locks up.',
+        'A card can be legal and still be wrong. After a wrong one the deal may be impossible to finish.',
       ),
       el(
         'p',
