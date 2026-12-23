@@ -98,6 +98,12 @@ window.addEventListener(
   true,
 );
 
+/** Whether the finger or the mouse is still over this control. A touch goes on reporting to it wherever it slides. */
+const isOver = (node: HTMLElement, e: PointerEvent): boolean => {
+  const box = node.getBoundingClientRect();
+  return e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+};
+
 /**
  * Binds the tap / long-press / double-click trio the reference app uses.
  *
@@ -155,7 +161,9 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     if (startedOn.get(e.pointerId) !== target) return;
     dealtWith = target;
     cancel();
-    if (longFired) {
+    // Where a hold means nothing, a slow tap is still a tap. Taking the finger
+    // away before lifting it stays the way out of one.
+    if (longFired && (opts.onLong || !isOver(target, e))) {
       // Swallow the click that follows a long-press, and the gesture with it.
       e.preventDefault();
       recentTaps.length = 0;
