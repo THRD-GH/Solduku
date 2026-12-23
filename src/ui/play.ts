@@ -304,6 +304,21 @@ function digitOf(e: KeyboardEvent): number | null {
   return /^[0-9]$/.test(e.key) ? Number(e.key) : null;
 }
 
+const SUIT_NAMES = ['spades', 'hearts', 'diamonds', 'clubs'];
+
+/** What a screen reader says for a cell. `role` is the digit a placed joker counts as, if that is known. */
+function cellLabel(game: Game, cell: number, role: number): string {
+  const card = game.cardAt(cell);
+  const content = game.isGiven(cell)
+    ? `${game.puzzle.givens[cell]}, given`
+    : card === null
+      ? 'empty'
+      : isJoker(card)
+        ? `joker${role === 0 ? '' : `, counts as ${role}`}`
+        : `${card.digit} of ${SUIT_NAMES[card.suit]}`;
+  return `row ${rowOf(cell) + 1}, column ${colOf(cell) + 1}, ${content}`;
+}
+
 const cellName = (cell: number): string => `R${Math.floor(cell / 9) + 1}C${(cell % 9) + 1}`;
 
 export class PlayScreen {
@@ -652,6 +667,7 @@ export class PlayScreen {
       if (colOf(i) % 3 === 0 && colOf(i) !== 0) cell.classList.add('box-l');
       if (rowOf(i) % 3 === 0 && rowOf(i) !== 0) cell.classList.add('box-t');
 
+      cell.setAttribute('aria-label', cellLabel(game, i, roles.get(i) ?? 0));
       cell.replaceChildren();
       if (game.isGiven(i)) {
         // Givens wear the ace too, so a 1 reads the same printed as dealt.
