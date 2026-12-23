@@ -1993,103 +1993,6 @@ body {
   }
 }
 
-/*
- * Landscape on a phone: stacked, the controls end up a screen and a half below
- * the board and cannot be reached. Side by side instead — the board takes the
- * height it can get and the controls fill the width beside it. The board stays
- * square by being given the same value for width and height, worked out from
- * whichever of the two runs out first.
- */
-@media (orientation: landscape) and (max-height: 560px) {
-  #app {
-    align-items: flex-start;
-  }
-
-  .screen.play {
-    /* 56px covers the title bar, the page padding and the gap under it;
-       236px reserves a usable width for the keypad column. */
-    --board: min(calc(100dvh - 56px), calc(100vw - 236px));
-    max-width: none;
-    height: 100dvh;
-    padding: 6px;
-    gap: 6px;
-    display: grid;
-    grid-template-columns: var(--board) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .screen.play > .titlebar {
-    grid-column: 1 / -1;
-    min-height: 34px;
-    padding: 3px 8px;
-  }
-
-  /* Keypad on the left: the board moves across and the controls take its
-     place, so the keypad ends up at the left edge — the mirror image of the
-     right-hand layout, where the controls reverse instead (.controls above). */
-  :root[data-keypad='left'] .screen.play {
-    grid-template-columns: minmax(0, 1fr) var(--board);
-  }
-
-  :root[data-keypad='left'] .screen.play > .board {
-    grid-column: 2;
-  }
-
-  :root[data-keypad='left'] .screen.play > .controls {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .screen.play > .board {
-    width: var(--board);
-    height: var(--board);
-    font-size: min(3.4vh, 26px);
-  }
-
-  /* Every row of controls shares out the height beside the board, rather than
-     each taking the height its text wants. */
-  .screen.play > .controls {
-    height: 100%;
-  }
-
-  .controls-left {
-    flex: 0 0 52%;
-  }
-
-  .numpad {
-    flex: 1 1 auto;
-    grid-auto-rows: minmax(0, 1fr);
-  }
-
-  .controls .actions {
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-  }
-
-  .key,
-  .btn {
-    padding: 2px 4px;
-    font-size: 17px;
-  }
-
-  .key.clear {
-    padding: 2px 4px;
-  }
-
-  .controls .actions .btn {
-    font-size: 12.5px;
-  }
-
-  .under-keys,
-  .under-actions {
-    flex: 0 0 34px;
-  }
-
-  .pause-btn {
-    flex: 0 0 40px;
-  }
-}
-
-
 /* ================= Solduku: cards, tray, and board additions ================= */
 
 /*
@@ -2885,28 +2788,6 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .deckpile.draw-needed { animation: none; }
-}
-
-/* Landscape: board beside the tray, as the killer layout does with controls. */
-@media (orientation: landscape) and (max-height: 560px) {
-  .screen.play {
-    max-width: none;
-    display: grid;
-    grid-template-columns: minmax(0, 44vh) minmax(220px, 1fr);
-    grid-template-rows: auto auto 1fr;
-    align-items: start;
-    column-gap: 8px;
-  }
-
-  .screen.play .titlebar {
-    grid-column: 1 / -1;
-  }
-
-  .screen.play .board {
-    grid-row: 2 / span 2;
-    width: auto;
-    height: min(44vh, 92vw);
-  }
 }
 
 /* Score in the titlebar doubles as the way into the scoring panel. */
@@ -3795,12 +3676,26 @@ body {
 
 /* ---------- the tray, and fitting it on a phone ---------- */
 
-/* The piles sit together on their own row, pushed to the right so the row
-   reads as a shelf of resources rather than a fourth hand. */
-.tray-row.piles {
-  justify-content: flex-end;
+/* The piles sit together at the right-hand end of the row, so they read as a
+   shelf of resources rather than as more free cells. */
+.piles {
+  display: flex;
   gap: 10px;
-  min-height: 0;
+  margin-left: auto;
+}
+
+/* The free cells and the piles share a row for as long as they fit in it. With
+   many bonus slots in play the piles go to a line of their own. */
+.free-row {
+  flex-wrap: wrap;
+}
+
+.free-cells {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
 }
 
 /* The clock rides beside Home. Tabular figures so the bar does not twitch
@@ -4024,4 +3919,159 @@ body {
 .update-notice {
   border-radius: 14px;
   box-shadow: 0 6px 20px var(--shadow);
+}
+
+/* ---------- a phone held sideways ---------- */
+
+/*
+ * Stacked, everything under the board would be a screen and a half down. So the
+ * board takes the whole height, and the bar, the score, the cards and the tools
+ * stand beside it. The board is square, so its side is whichever runs out
+ * first: the height, or the width once the cards beside it have theirs.
+ */
+@media (orientation: landscape) and (max-height: 560px) {
+  #app {
+    align-items: flex-start;
+  }
+
+  .screen.play {
+    /* A notch or a rounded corner is on one of these sides when held this way. */
+    --left: max(6px, env(safe-area-inset-left, 0px));
+    --right: max(6px, env(safe-area-inset-right, 0px));
+    --bottom: max(6px, env(safe-area-inset-bottom, 0px));
+    --board: min(100dvh - 6px - var(--bottom), 100vw - var(--left) - var(--right) - 288px);
+    --card-h: clamp(44px, 13.4dvh, 62px);
+    max-width: none;
+    min-height: 100dvh;
+    padding: 6px var(--right) var(--bottom) var(--left);
+    gap: 6px 8px;
+    display: grid;
+    grid-template-columns: var(--board) minmax(0, 480px);
+    /* One row for each thing beside the board, and the rest is left over. */
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    justify-content: center;
+    align-items: start;
+  }
+
+  .screen.play > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .screen.play > .board {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: var(--board);
+    height: var(--board);
+  }
+
+  .screen.play .cell {
+    font-size: calc(var(--board) * 0.065);
+  }
+
+  .screen.play .titlebar {
+    min-height: 36px;
+    padding: 3px 8px;
+  }
+
+  .screen.play .tray {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .screen.play .tray-row {
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .screen.play .tray-label {
+    flex: 0 0 14px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: center;
+    letter-spacing: 1px;
+    font-size: 9px;
+  }
+
+  .screen.play .cardrow {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .screen.play .piles {
+    gap: 5px;
+  }
+
+  .screen.play .slotpile strong {
+    font-size: 20px;
+  }
+
+  .screen.play :is(.pcard, .deck-back, .jokerpile, .bankpile, .slotpile) {
+    width: calc(var(--card-h) * 0.74);
+    height: var(--card-h);
+  }
+
+  .screen.play .pcard .card-rank {
+    font-size: calc(var(--card-h) * 0.35);
+  }
+
+  .screen.play .pcard .card-suit {
+    font-size: calc(var(--card-h) * 0.3);
+    min-height: 0;
+  }
+
+  .screen.play .pcard .jhat {
+    width: 26px;
+    height: 26px;
+  }
+
+  .screen.play .deck-back::before {
+    font-size: 26px;
+  }
+
+  .screen.play :is(.jokerpile, .bankpile) .jhat {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* The number of cards left is printed on the pile, as on a narrow phone. */
+  .screen.play .deckpile {
+    position: relative;
+  }
+
+  .screen.play .deck-count {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    justify-content: center;
+    background: color-mix(in srgb, var(--panel) 82%, transparent);
+    border-radius: 3px;
+    line-height: 1.25;
+  }
+
+  .screen.play .deck-count small {
+    display: none;
+  }
+
+  .screen.play .game-actions {
+    flex-wrap: nowrap;
+  }
+
+  .screen.play .game-actions .btn {
+    padding: 8px 2px;
+  }
+
+  .screen.play .game-actions .btn.icon {
+    width: 36px;
+  }
+
+  .screen.play .game-actions .btn:not(.icon) {
+    flex: 1 1 auto;
+  }
+
+  /* There is no room under the board, and the main page has it too. */
+  .screen.play .build-stamp {
+    display: none;
+  }
 }

@@ -454,13 +454,6 @@ export class PlayScreen {
     const tray = el(
       'div',
       { class: 'tray' },
-      /*
-       * Three rows, not two. The hand and the piles shared a row until a phone
-       * proved there was never width for both: the placeholders wrapped, the
-       * tray grew a line anyway, and the board was pushed off the screen. The
-       * piles now have a row of their own, which costs the same height and
-       * never wraps.
-       */
       el(
         'div',
         { class: 'tray-row hand-row' },
@@ -469,18 +462,17 @@ export class PlayScreen {
         // The draw pile belongs beside the hand it fills.
         this.deckPile,
       ),
+      /*
+       * The free cells and the piles share a row. The hand and the piles once
+       * did, and a full hand left no width for both; there are never more than
+       * three free cells before bonus slots, so these fit. The piles stay
+       * together, and move to a line of their own when they have to.
+       */
       el(
         'div',
-        { class: 'tray-row' },
-        el('span', { class: 'tray-label' }, 'Free'),
-        this.freeRow,
-      ),
-      el(
-        'div',
-        { class: 'tray-row piles' },
-        this.jokerPile,
-        this.bankPile,
-        this.freeSlotPile,
+        { class: 'tray-row free-row' },
+        el('div', { class: 'free-cells' }, el('span', { class: 'tray-label' }, 'Free'), this.freeRow),
+        el('div', { class: 'piles' }, this.jokerPile, this.bankPile, this.freeSlotPile),
       ),
     );
 
