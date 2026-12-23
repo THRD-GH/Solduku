@@ -66,7 +66,7 @@ export function openHelp(ctx: AppContext): void {
       el(
         'p',
         {},
-        'Fill the grid and the deal is won. If no card in your hand or free cells can be placed, and there is nothing you can draw and nowhere left to stash, the deal is dead. Undo or restart.',
+        'Fill the grid and the deal is won. If no card in your hand or free cells can be placed and you cannot draw any more, the deal is dead. Undo or restart.',
       ),
       el(
         'p',

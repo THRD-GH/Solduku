@@ -168,7 +168,7 @@ export class Game {
         replacement: m.replacement ? { source: m.replacement.source, card: { ...m.replacement.card } } : undefined,
       }));
       this.completed = this.emptyCount === 0;
-      this.dead = !this.completed && !this.anyMove();
+      this.settle();
       this.completable = this.checkCompletable();
     } else {
       this.initialJokers = puzzle.jokerCount ?? cfg.jokers;
@@ -505,14 +505,23 @@ export class Game {
     return null;
   }
 
-  /** Whether anything at all can still be done from this position. */
+  /**
+   * Whether anything at all can still be done from this position: a card that
+   * fits, a card or joker to draw, or a card to park so that one can be drawn.
+   * With nothing left to draw, parking only moves a card that fits nowhere, so
+   * that is not a way on.
+   */
   anyMove(): boolean {
     for (const card of this.availableCards()) {
       for (let i = 0; i < CELLS; i++) if (this.legal(i, card)) return true;
     }
-    if (this.hand.length > 0 && this.free.some((f) => f === null)) return true;
-    if (this.canDrawJoker()) return true;
-    return this.canDraw();
+    if (this.deckLeft === 0 && this.jokerPile === 0) return false;
+    return this.hand.length < this.handSize || this.free.some((f) => f === null);
+  }
+
+  /** Work out again whether the deal is stuck, after anything that changes the cards. */
+  private settle(): void {
+    this.dead = !this.completed && !this.anyMove();
   }
 
   /** The deck can be tapped whenever it can fill at least one hand slot. */
@@ -542,6 +551,7 @@ export class Game {
     if (drawn > 0) {
       this.attachReplacements(this.puzzle.deck.slice(start, this.deckPos), 'deck');
       this.redoStack = [];
+      this.settle();
     }
     return drawn;
   }
@@ -554,17 +564,17 @@ export class Game {
     this.usedBankedAid = true;
     if (!this.completable) this.rescuedWithJoker = true;
     this.selected = null;
-    this.dead = !this.anyMove();
+    this.settle();
     this.completable = this.checkCompletable();
     this.redoStack = [];
     return true;
   }
 
-  /** Whether one further joker would restore a valid continuation. */
+  /** Whether one further joker would restore a valid continuation, and could be drawn. */
   canCompleteWithExtraJoker(): boolean {
     if (this.completed) return false;
     this.jokerPile++;
-    const completable = this.checkCompletable();
+    const completable = this.anyMove() && this.checkCompletable();
     this.jokerPile--;
     return completable;
   }
@@ -589,7 +599,7 @@ export class Game {
     this.hand.push(joker);
     this.attachReplacements([joker], 'joker');
     this.selected = null;
-    this.dead = !this.anyMove();
+    this.settle();
     this.redoStack = [];
     return true;
   }
@@ -600,7 +610,7 @@ export class Game {
     this.free.push(null);
     this.bonusSlots++;
     this.usedBankedAid = true;
-    this.dead = !this.anyMove();
+    this.settle();
     this.redoStack = [];
     return true;
   }
@@ -765,7 +775,7 @@ export class Game {
 
     this.selected = null;
     this.completed = this.emptyCount === 0;
-    this.dead = !this.completed && !this.anyMove();
+    this.settle();
     /*
      * Jokers can doom a position too, even though they never clash: spending
      * a wild on a cell a plain card could have covered can strand a digit
@@ -802,7 +812,7 @@ export class Game {
     this.redoStack = [];
 
     this.selected = null;
-    this.dead = !this.anyMove();
+    this.settle();
     return true;
   }
 
@@ -939,7 +949,7 @@ export class Game {
 
     this.selected = null;
     this.completed = false;
-    this.dead = false;
+    this.settle();
     if (!this.completable) this.completable = this.checkCompletable();
     return true;
   }
@@ -997,7 +1007,7 @@ export class Game {
 
     this.selected = null;
     this.completed = this.emptyCount === 0;
-    this.dead = !this.completed && !this.anyMove();
+    this.settle();
     this.completable = this.checkCompletable();
     return true;
   }

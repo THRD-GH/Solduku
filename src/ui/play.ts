@@ -964,9 +964,15 @@ export class PlayScreen {
       this.render();
       return;
     }
+    this.changed();
+    if (this.game.lastUndoReturnedReplacement) toast('Undo: replacement card returned to its pile');
+  }
+
+  /** Show and keep what has changed, and say so if it leaves nothing to do. */
+  private changed(): void {
     this.render();
     this.save();
-    if (this.game.lastUndoReturnedReplacement) toast('Undo: replacement card returned to its pile');
+    if (this.game.dead) this.deadPanel();
   }
 
   private doRedo(): void {
@@ -1015,14 +1021,12 @@ export class PlayScreen {
 
   private drawCards(): void {
     if (this.game.draw() === 0) return;
-    this.render();
-    this.save();
+    this.changed();
   }
 
   private drawJoker(): void {
     if (!this.game.drawJoker()) return;
-    this.render();
-    this.save();
+    this.changed();
   }
 
   private loadBankedJoker(): void {
@@ -1032,8 +1036,7 @@ export class PlayScreen {
       `Add one earned joker to this deal's joker pile? ${banked - 1} will remain.`,
       () => {
         if (!spendJokers(1) || !this.game.addBankedJokerToPile()) return;
-        this.render();
-        this.save();
+        this.changed();
       },
     );
   }
@@ -1045,8 +1048,7 @@ export class PlayScreen {
       `Use one bonus free slot in this deal? ${banked - 1} will remain.`,
       () => {
         if (!spendFreeSlot() || !this.game.addBonusFreeSlot()) return;
-        this.render();
-        this.save();
+        this.changed();
       },
     );
   }
@@ -1059,8 +1061,11 @@ export class PlayScreen {
         this.extraJokerPanel();
         return;
       }
-      this.doomPanel();
-      return;
+      // With no move left at all, that is what the player has to know.
+      if (!this.game.dead) {
+        this.doomPanel();
+        return;
+      }
     }
     // The win panel has the score, and a message would cover it.
     if (this.game.completed) {
@@ -1241,18 +1246,21 @@ export class PlayScreen {
   private extraJokerPanel(): void {
     this.save();
     const banked = jokerBank();
-    openOverlay((close) => {
+    // Closed without the joker or a restart, a deal with no move left says so.
+    let settled = false;
+    const build = (close: () => void): HTMLElement => {
       const use = el('button', { class: 'btn primary' }, 'Use extra joker');
       use.addEventListener('click', () => {
         if (!spendJokers(1) || !this.game.addBankedJokerToPile()) return;
+        settled = true;
         close();
-        this.render();
-        this.save();
+        this.changed();
       });
       const on = el('button', { class: 'btn' }, 'Play on');
       on.addEventListener('click', close);
       const restart = el('button', { class: 'btn' }, 'Restart');
       restart.addEventListener('click', () => {
+        settled = true;
         close();
         this.doRestart();
       });
@@ -1267,6 +1275,11 @@ export class PlayScreen {
         ),
         el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr 1fr; margin-top: 12px' }, use, on, restart),
       );
+    };
+    openOverlay(build, {
+      onClose: () => {
+        if (!settled && this.game.dead) this.deadPanel();
+      },
     });
   }
 
