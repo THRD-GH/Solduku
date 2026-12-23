@@ -1,5 +1,6 @@
 import { el } from '../kit/dom.ts';
 import { placeByBoard } from './placement.ts';
+import { takePress } from './pointer.ts';
 
 /**
  * Opens a modal panel. `build` receives a close callback so the content can
@@ -137,7 +138,11 @@ export function openOverlay(
   if (dismissable) {
     backdrop.addEventListener('pointerdown', (e) => {
       if (guarded) return;
-      if (e.target === backdrop) close();
+      if (e.target !== backdrop) return;
+      // The finger is still down. Its click comes once the panel is gone, and would
+      // press whatever lies there on the page behind.
+      takePress(backdrop);
+      close();
     });
   }
   document.addEventListener('keydown', onKey, true);
