@@ -1,12 +1,15 @@
 import { LEVEL_NAMES } from '../core/classic.ts';
 import { formatPuzzleId } from '../core/types.ts';
 import { allSaves, clearSaveFor, releasePuzzle, saveHistory } from '../game/storage.ts';
-import { el, formatTime } from '../kit/dom.ts';
+import { el, formatTime, many } from '../kit/dom.ts';
 import { confirmDialog, openOverlay } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 
-/** Choose among every unfinished deal without losing any of their card state. */
-export function openUnfinishedPicker(ctx: AppContext): void {
+/**
+ * Choose among every unfinished deal without losing any of their card state.
+ * `onRemove` is for the page underneath, which counts them too.
+ */
+export function openUnfinishedPicker(ctx: AppContext, onRemove: () => void): void {
   openOverlay((close) => {
     const saves = allSaves();
     const rows = el('div', { class: 'unfinished-picker' });
@@ -41,13 +44,10 @@ export function openUnfinishedPicker(ctx: AppContext): void {
             releasePuzzle(ctx.history, id);
             saveHistory(ctx.history);
             row.remove();
+            onRemove();
             const remaining = allSaves().length;
-            if (remaining === 0) {
-              close();
-              ctx.goMenu();
-            } else {
-              summary.textContent = `Choose from ${remaining} unfinished deals.`;
-            }
+            if (remaining === 0) close();
+            else summary.textContent = `Choose from ${many(remaining, 'unfinished deal')}.`;
           },
           'Remove game',
         );

@@ -1961,6 +1961,9 @@ body {
   padding: 9px 16px;
   border-radius: 20px;
   font-size: 13px;
+  /* As wide as the screen allows: half of it made a long message five lines. */
+  width: max-content;
+  max-width: calc(100vw - 24px);
   z-index: 70;
   box-shadow: 0 6px 20px var(--shadow);
   pointer-events: none;

@@ -146,13 +146,13 @@ let toastTimer: number | undefined;
 /** Take a message away before its time, when something has opened that it would cover. */
 export const clearToast = (): void => document.querySelector('.toast')?.remove();
 
-export function toast(message: string, emphatic = false): void {
+export function toast(message: string, emphatic = false, ms = 2200): void {
   document.querySelector('.toast')?.remove();
   // A status region, so the message is spoken as well as shown.
   const node = el('div', { class: `toast${emphatic ? ' bonus' : ''}`, role: 'status', 'aria-live': 'polite' }, message);
   document.body.append(node);
   if (toastTimer !== undefined) clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => node.remove(), 2200);
+  toastTimer = window.setTimeout(() => node.remove(), ms);
 }
 
 /** Yes/no panel used for the destructive actions (restart, reset a level). */

@@ -16,9 +16,7 @@ import {
   loadHistory,
   loadSaveFor,
   loadSettings,
-  markStarted,
   mergeBackup,
-  saveHistory,
   saveSettings,
   spendJokers,
   unplayedNumbers,
@@ -217,8 +215,6 @@ class App implements AppContext {
     void getPuzzle(id)
       .then((puzzle) => {
         close();
-        markStarted(this.history, id);
-        saveHistory(this.history);
         const aid = this.settings.jokerAid;
         const spend = Math.min(this.settings.jokerSpend, jokerBank());
         if (spend > 0) spendJokers(spend);
@@ -234,7 +230,7 @@ class App implements AppContext {
           deck: deckWithJokers(puzzle, 0),
           jokerCount: LEVEL_CONFIG[id.level].jokers + aidJokers + spend,
         };
-        this.startGame(new Game(id, adjusted));
+        this.startGame(new Game(id, adjusted), spend > 0);
         const pool = unplayedNumbers(this.history, id.level).filter((n) => n !== id.number);
         if (pool.length > 0) prefetch({ level: id.level, number: pool[0] });
       })
@@ -248,11 +244,11 @@ class App implements AppContext {
     this.startGame(new Game(saved.id, saved.puzzle, saved));
   }
 
-  private startGame(game: Game): void {
+  private startGame(game: Game, spent = false): void {
     this.armBack();
     this.play?.destroy();
     clear(this.root);
-    const screen = new PlayScreen(this, game);
+    const screen = new PlayScreen(this, game, spent);
     this.play = screen;
     this.root.append(screen.root);
     this.applyWakeLock();

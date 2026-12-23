@@ -224,6 +224,17 @@ export class Game {
     return this.puzzle.deck.length - this.deckPos;
   }
 
+  /** Dealt and nothing more: no card played, parked or drawn, and nothing spent into it. */
+  get untouched(): boolean {
+    return (
+      this.history.length === 0 &&
+      this.deckPos === Math.min(this.handSize, this.puzzle.deck.length) &&
+      this.jokerPile === this.initialJokers &&
+      this.bankedJokers === 0 &&
+      this.bonusSlots === 0
+    );
+  }
+
   get emptyCount(): number {
     let n = 0;
     for (let i = 0; i < CELLS; i++) {

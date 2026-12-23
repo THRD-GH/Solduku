@@ -346,7 +346,7 @@ const savePrefix = 'sd:v1:save:';
 const saveKeyFor = (id: PuzzleId): string => savePrefix + formatPuzzleId(id);
 
 /** Parked deals kept before the oldest is dropped. */
-const MAX_SAVES = 30;
+export const MAX_SAVES = 30;
 
 function saveKeys(): string[] {
   const keys: string[] = [];
@@ -604,16 +604,24 @@ export function mergeBackup(raw: unknown): { history: number; saves: number } {
   return { history: touched, saves };
 }
 
-export function saveGame(game: SavedGame): void {
+/**
+ * Keep a deal as it stands. Past MAX_SAVES the ones left longest make room, and
+ * they are returned, so the player can be told.
+ */
+export function saveGame(game: SavedGame): PuzzleId[] {
   write(saveKeyFor(game.id), { ...game, savedAt: Date.now() });
 
-  // Drop the oldest once there are more parked deals than we keep.
   const keys = saveKeys();
-  if (keys.length <= MAX_SAVES) return;
-  const byAge = keys
+  if (keys.length <= MAX_SAVES) return [];
+  return keys
+    .filter((key) => key !== saveKeyFor(game.id))
     .map((key) => ({ key, at: read<SavedGame | null>(key, null)?.savedAt ?? 0 }))
-    .sort((a, b) => a.at - b.at);
-  for (const stale of byAge.slice(0, keys.length - MAX_SAVES)) localStorage.removeItem(stale.key);
+    .sort((a, b) => a.at - b.at)
+    .slice(0, keys.length - MAX_SAVES)
+    .flatMap(({ key }) => {
+      localStorage.removeItem(key);
+      return parsePuzzleId(key.slice(savePrefix.length)) ?? [];
+    });
 }
 
 export const clearSaveFor = (id: PuzzleId): void => localStorage.removeItem(saveKeyFor(id));

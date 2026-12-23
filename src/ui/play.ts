@@ -17,7 +17,11 @@ import {
   earnWinReward,
   freeSlotBank,
   jokerBank,
+  loadSaveFor,
   markFinished,
+  markStarted,
+  MAX_SAVES,
+  releasePuzzle,
   saveGame,
   saveHistory,
   spendFreeSlot,
@@ -333,15 +337,19 @@ export class PlayScreen {
   private tickId: number;
   private lastTick = performance.now();
   private finished = false;
+  /** Whether this deal is among the unfinished games. */
+  private kept: boolean;
   private pauseNode: HTMLElement | null = null;
   /** Where the keyboard was before the pause. */
   private focusBefore: HTMLElement | null = null;
   /** Stops the fireworks, if they are still going. */
   private stopFireworks: (() => void) | null = null;
 
-  constructor(ctx: AppContext, game: Game) {
+  /** `spent` says that banked jokers went into this deal, so it is kept from the start. */
+  constructor(ctx: AppContext, game: Game, spent = false) {
     this.ctx = ctx;
     this.game = game;
+    this.kept = loadSaveFor(game.id) !== null;
 
     const menuBtn = el('button', { class: 'iconbtn', 'aria-label': 'Menu' });
     menuBtn.append(el('i'), el('i'), el('i'));
@@ -510,7 +518,9 @@ export class PlayScreen {
     );
     home.addEventListener('click', () =>
       confirmDialog(
-        'Return to the home screen? This deal will be saved so you can resume it later.',
+        this.kept || !this.game.untouched
+          ? 'Return to the home screen? This deal will be saved so you can resume it later.'
+          : 'Return to the home screen? You have not played a card yet, so this deal is not kept.',
         () => {
           this.save();
           ctx.goMenu();
@@ -551,6 +561,10 @@ export class PlayScreen {
 
     this.tickId = window.setInterval(() => this.tick(), 1000);
     this.render();
+    if (spent && !this.kept) {
+      this.kept = true;
+      this.save();
+    }
     // A resumed deal may already be finished or stuck.
     if (this.game.dead) this.deadPanel();
   }
@@ -974,6 +988,7 @@ export class PlayScreen {
   private doRestart(): void {
     this.game.restart();
     this.finished = false;
+    this.kept = true;
     this.lastTick = performance.now();
     this.ctx.applyWakeLock();
     this.render();
@@ -1114,9 +1129,30 @@ export class PlayScreen {
     if (this.game.dead) this.deadPanel();
   }
 
+  /**
+   * A deal that was opened and left as it came is not kept: it would only fill
+   * the list of unfinished games. From the first move on it is, and it leaves
+   * the pool of unplayed deals at the same moment.
+   */
   private save(): void {
-    if (this.finished) return;
-    saveGame(this.game.toSave());
+    if (this.finished || (!this.kept && this.game.untouched)) return;
+    const { history } = this.ctx;
+    if (!this.kept) {
+      this.kept = true;
+      markStarted(history, this.game.id);
+      saveHistory(history);
+    }
+    const removed = saveGame(this.game.toSave());
+    if (removed.length === 0) return;
+    // It is gone from the list, so it goes back among the deals to choose from,
+    // unless it was a won deal being played again.
+    for (const id of removed) if (!history[formatPuzzleId(id)]?.finished) releasePuzzle(history, id);
+    saveHistory(history);
+    toast(
+      `Only ${MAX_SAVES} unfinished games are kept. The oldest, ${removed.map(formatPuzzleId).join(', ')}, was removed.`,
+      false,
+      6000,
+    );
   }
 
   private finish(): void {

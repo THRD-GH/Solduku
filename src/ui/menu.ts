@@ -75,17 +75,27 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   resumeBtn.addEventListener('click', () => {
     const saves = allSaves();
     if (saves.length === 1) ctx.playPuzzle(saves[0].id);
-    else if (saves.length > 1) openUnfinishedPicker(ctx);
+    else if (saves.length > 1) {
+      openUnfinishedPicker(ctx, () => {
+        refreshResume();
+        drawLevels();
+      });
+    }
   });
   refreshResume();
   screen.append(resumeActions);
 
   const list = el('div', { class: 'levels' });
-  for (const level of LEVELS) {
-    // The stored mastery only rises, but a fresh device with imported history
-    // has none — so take whichever of the two is better informed.
-    list.append(buildLevelRow(ctx, level, Math.max(progress.mastery[level] ?? 0, levelTrophy(ctx.history, level))));
-  }
+  const drawLevels = (): void => {
+    list.replaceChildren(
+      ...LEVELS.map((level) =>
+        // The stored mastery only rises, but a fresh device with imported history
+        // has none — so take whichever of the two is better informed.
+        buildLevelRow(ctx, level, Math.max(progress.mastery[level] ?? 0, levelTrophy(ctx.history, level))),
+      ),
+    );
+  };
+  drawLevels();
   screen.append(list);
 
   screen.append(
