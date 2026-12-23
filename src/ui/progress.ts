@@ -1,6 +1,8 @@
 import { LEVELS, LEVEL_NAMES } from '../core/classic.ts';
 import { formatPuzzleId } from '../core/types.ts';
-import type { Level, PuzzleId } from '../core/types.ts';
+import type { Level } from '../core/types.ts';
+import { challenges, targetReached } from '../game/challenges.ts';
+import type { Challenge } from '../game/challenges.ts';
 import { freeSlotBank, levelHighScores, levelStats, levelTrophy, progression, totalStats, TROPHY_NAMES, unlockedCardBacks } from '../game/storage.ts';
 import { SUPERSTAR_TIER } from '../core/scoring.ts';
 import { trophyIcon } from './glyphs.ts';
@@ -18,9 +20,7 @@ const ACHIEVEMENTS: { id: string; label: string; hint: string }[] = [
   { id: 'clean-streak-3', label: 'Clean Streak', hint: 'Win three deals without banked aids.' },
 ];
 
-const today = (): number => Math.floor(Date.now() / 86_400_000);
-const dailyDeal = (): PuzzleId => ({ level: ((today() % 6) + 1) as Level, number: ((today() * 37) % 500) + 1 });
-const weeklyDeal = (): PuzzleId => ({ level: (((Math.floor(today() / 7) + 2) % 6) + 1) as Level, number: ((today() * 11) % 500) + 1 });
+
 
 function collection(history: History, level: Level): number {
   let won = 0;
@@ -47,9 +47,10 @@ export function openProgress(ctx: AppContext): void {
   openOverlay((close) => {
     const p = progression();
     const totals = totalStats(ctx.history);
-    const challenge = (label: string, id: PuzzleId): HTMLButtonElement => {
-      const target = 120 + id.level * 20;
-      const b = el('button', { class: 'btn' }, `${label}: ${LEVEL_NAMES[id.level]} ${id.number} · ${target}+`);
+    const challengeButton = (challenge: Challenge): HTMLButtonElement => {
+      const { label, id, target } = challenge;
+      const state = targetReached(ctx.history, challenge) ? `target of ${target} reached` : `${target}+`;
+      const b = el('button', { class: 'btn' }, `${label}: ${LEVEL_NAMES[id.level]} ${id.number} · ${state}`);
       b.addEventListener('click', () => {
         close();
         ctx.playPuzzle(id);
@@ -135,7 +136,7 @@ export function openProgress(ctx: AppContext): void {
       el('p', { class: 'summary' }, `${freeSlotBank()} bonus free slots banked · card backs: ${unlockedCardBacks().join(', ')}`),
       el('p', { class: 'summary' }, records(ctx.history)),
       el('h3', {}, 'Challenges'),
-      el('div', { class: 'actions' }, challenge('Daily', dailyDeal()), challenge('Weekly', weeklyDeal())),
+      el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr' }, ...challenges().map(challengeButton)),
       el('h3', {}, 'High scores'), el('p', { class: 'summary' }, 'Tap a high-score deal to replay it.'), highScores,
       el('h3', {}, 'Score trophies & collections'), mastery,
       el('h3', {}, 'Achievements'), badges,

@@ -10,6 +10,7 @@ import {
   rankLabel,
 } from '../core/types.ts';
 import type { Card } from '../core/types.ts';
+import { challenges, targetReached } from '../game/challenges.ts';
 import type { Game, PlaceResult, Zone } from '../game/state.ts';
 import {
   clearSaveFor,
@@ -1217,6 +1218,17 @@ export class PlayScreen {
               ? 'No flushes this time.'
               : `${game.flushUnits.size} flush${game.flushUnits.size === 1 ? '' : 'es'} along the way.`,
           ),
+          ...challenges()
+            .filter(({ id }) => formatPuzzleId(id) === key)
+            .map((challenge) =>
+              el(
+                'p',
+                { class: 'summary' },
+                targetReached(this.ctx.history, challenge)
+                  ? `${challenge.label} challenge: target of ${challenge.target} reached.`
+                  : `${challenge.label} challenge: ${challenge.target - game.score} short of the target of ${challenge.target}.`,
+              ),
+            ),
           reward === null
             ? ''
             : el(
