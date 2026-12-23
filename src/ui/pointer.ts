@@ -80,7 +80,7 @@ window.addEventListener('pointerup', () => {
 }, early);
 
 /** A finger's or a mouse's click. A key and a screen reader send 0 for `detail`. */
-const fromPointer = (e: MouseEvent): boolean =>
+export const fromPointer = (e: MouseEvent): boolean =>
   e.detail !== 0 && performance.now() - lastPointer < CLICK_AFTER_POINTER_MS;
 
 /*

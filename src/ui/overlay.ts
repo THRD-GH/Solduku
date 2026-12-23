@@ -1,6 +1,6 @@
 import { el } from '../kit/dom.ts';
 import { placeByBoard } from './placement.ts';
-import { takePress } from './pointer.ts';
+import { fromPointer, takePress } from './pointer.ts';
 
 /**
  * Opens a modal panel. `build` receives a close callback so the content can
@@ -44,6 +44,9 @@ export function closeTopOverlay(): boolean {
  *
  * Matched to the double-tap window in pointer.ts: within it, a second tap
  * belongs to the gesture that just happened, not to what is now on screen.
+ *
+ * Counted from the first frame that shows the panel. Building it and laying it
+ * out takes time too, more on a slow phone, and nobody can aim at it before.
  */
 const TAP_GUARD_MS = 400;
 
@@ -73,10 +76,34 @@ export function openOverlay(
   // The panel is inert to begin with; the backdrop still swallows the tap, so
   // it cannot fall through to the game either.
   let guarded = true;
-  window.setTimeout(() => {
-    guarded = false;
-    backdrop.classList.remove('guarded');
-  }, TAP_GUARD_MS);
+
+  /*
+   * A press counts by when it began. The browser looks up what is under a finger
+   * as it lifts, so one that landed on the inert panel, or before there was a
+   * panel at all, would still press the button that has come alive by then. A
+   * field takes the keyboard from the mousedown sent just before that click, so
+   * both are stopped. Enter, Space and a screen reader's press began nowhere and
+   * are let through.
+   */
+  let pressIsOurs = false;
+  backdrop.addEventListener(
+    'pointerdown',
+    () => {
+      pressIsOurs = !guarded;
+    },
+    true,
+  );
+  for (const type of ['mousedown', 'click'] as const) {
+    backdrop.addEventListener(
+      type,
+      (e) => {
+        if (pressIsOurs || !fromPointer(e)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      },
+      true,
+    );
+  }
 
   /** Where the keyboard was, to go back there afterwards. */
   const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -147,6 +174,15 @@ export function openOverlay(
   }
   document.addEventListener('keydown', onKey, true);
   document.body.append(backdrop);
+  // The callback runs just before that first frame is drawn, a timer set in it just after.
+  requestAnimationFrame(() => {
+    window.setTimeout(() => {
+      window.setTimeout(() => {
+        guarded = false;
+        backdrop.classList.remove('guarded');
+      }, TAP_GUARD_MS);
+    });
+  });
   place();
   window.addEventListener('resize', place);
   panel.focus({ preventScroll: true });
