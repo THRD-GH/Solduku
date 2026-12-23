@@ -1,4 +1,5 @@
 import { SUIT_GLYPHS } from '../core/types.ts';
+import { QUEST_BONUS, RISK_BONUS } from '../core/scoring.ts';
 import { POINTS } from '../game/state.ts';
 import type { Game } from '../game/state.ts';
 import { el } from '../kit/dom.ts';
@@ -65,6 +66,8 @@ export function openScoring(game: Game | null): void {
           {},
           `+${POINTS.flushPerCard} per card when a completed unit is a flush: every card you played into it shares one suit (3 cards minimum; jokers count as any suit).`,
         ),
+        el('li', {}, `+${RISK_BONUS} more when the card that completes a row, column or box is played from a full hand.`),
+        el('li', {}, `+${QUEST_BONUS} for the flush quest: once a deal, for the first flush in the suit the deal asks for.`),
       ),
       el('h3', {}, 'How to score better'),
       el(
@@ -111,8 +114,8 @@ export function openScoring(game: Game | null): void {
           'p',
           { class: 'summary' },
           game.questComplete
-            ? `Flush quest complete: ${SUIT_GLYPHS[game.questSuit]} +25 banked.`
-            : `Flush quest: complete any ${SUIT_GLYPHS[game.questSuit]} flush for +25.`,
+            ? `Flush quest complete: ${SUIT_GLYPHS[game.questSuit]} +${QUEST_BONUS} banked.`
+            : `Flush quest: complete any ${SUIT_GLYPHS[game.questSuit]} flush for +${QUEST_BONUS}.`,
         ),
       );
       parts.push(el('h3', {}, 'On this board'));

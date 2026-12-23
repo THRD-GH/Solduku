@@ -1,3 +1,4 @@
+import { QUEST_BONUS, RISK_BONUS } from '../core/scoring.ts';
 import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
@@ -56,6 +57,8 @@ export function openHelp(ctx: AppContext): void {
           {},
           '+12 per card when a completed unit is a flush: every card you played into it shares one suit (3 cards minimum; jokers count as any suit).',
         ),
+        el('li', {}, `+${RISK_BONUS} more when the card that completes a row, column or box is played from a full hand.`),
+        el('li', {}, `+${QUEST_BONUS} for the flush quest: once a deal, for the first flush in the suit the deal asks for. Scoring shows that suit during a deal.`),
       ),
       el(
         'p',
