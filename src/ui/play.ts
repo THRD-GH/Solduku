@@ -518,7 +518,7 @@ export class PlayScreen {
     const doomUndo = el('button', { class: 'btn' }, 'Undo');
     doomUndo.addEventListener('click', () => this.doUndo());
     this.doomBar.append(
-      el('span', {}, 'No completion can use the cards still available.'),
+      el('span', {}, 'This deal can no longer be finished.'),
       doomUndo,
     );
 

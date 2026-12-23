@@ -4067,3 +4067,122 @@ body {
     display: none;
   }
 }
+
+/* ---------- a phone held upright ---------- */
+
+/*
+ * The whole deal has to fit without scrolling, tools included. The board is as
+ * wide as the screen, unless the bar, the score, the cards and the tools need
+ * more of the height than that leaves: then it gives way just as far as it has
+ * to. Measured against the screen with the browser's own bars showing, so the
+ * board does not change size as those come and go.
+ */
+@media (max-width: 460px) and (orientation: portrait) {
+  .screen.play {
+    /* Everything but the board, with the gaps between. */
+    --rest: 279px;
+    --board: max(240px, min(100vw - 12px, 100svh - var(--rest)));
+    padding: 4px 6px;
+    gap: 5px;
+  }
+
+  .screen.play > .board {
+    width: var(--board);
+    align-self: center;
+  }
+
+  .screen.play .cell {
+    font-size: calc(var(--board) * 0.065);
+  }
+
+  .screen.play .titlebar {
+    min-height: 36px;
+    padding: 3px 8px;
+  }
+
+  .screen.play .scorebar {
+    height: 26px;
+  }
+
+  .screen.play .scorebar-axis {
+    height: 11px;
+  }
+
+  .screen.play .scorebar-caption {
+    margin-top: 0;
+    line-height: 15px;
+  }
+
+  /* The strip that says a deal is lost takes the place of the lines under the
+     score bar, so the tools stay where they can be reached. */
+  .screen.play .doombar {
+    padding: 3px 4px 3px 10px;
+  }
+
+  .screen.play .doombar .btn {
+    padding: 4px 14px;
+  }
+
+  .scoretrack:has(+ .doombar:not([hidden])) :is(.scorebar-axis, .scorebar-caption) {
+    display: none;
+  }
+
+  .screen.play .tray {
+    padding: 5px 6px;
+  }
+
+  /* One or two bonus slots make the free cells narrower. More than six cells in
+     all would be too narrow to read, and then the piles move down. */
+  .screen.play .free-row:not(:has(.pcard:nth-child(7))) {
+    flex-wrap: nowrap;
+  }
+
+  .screen.play .piles {
+    gap: 5px;
+  }
+
+  .screen.play :is(.jokerpile, .bankpile, .slotpile) {
+    width: 40px;
+    height: 54px;
+    margin: 0;
+    transform: none;
+  }
+
+  .screen.play .slotpile strong {
+    font-size: 20px;
+  }
+
+  .screen.play .game-actions {
+    flex-wrap: nowrap;
+  }
+
+  .screen.play .game-actions .btn {
+    padding: 8px 2px;
+  }
+
+  .screen.play .game-actions .btn.icon {
+    width: 36px;
+  }
+
+  .screen.play .game-actions .btn:not(.icon) {
+    flex: 1 1 auto;
+  }
+}
+
+/* The smallest phones: slightly smaller cards, so three free cells and the piles
+   still share a row. */
+@media (max-width: 345px) and (orientation: portrait) {
+  .screen.play :is(.pcard, .jokerpile, .bankpile, .slotpile, .hand-row .deckpile, .deck-back) {
+    width: 36px;
+    height: 50px;
+  }
+
+  .screen.play :is(.jokerpile, .bankpile) .jhat {
+    width: 18px;
+    height: 18px;
+  }
+
+  .screen.play {
+    --rest: 275px;
+  }
+}
