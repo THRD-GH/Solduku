@@ -63,7 +63,7 @@ export function openHelp(ctx: AppContext): void {
       el(
         'p',
         {},
-        'Tap the score in the title bar for the full table, tips on scoring better, and which flushes are still alive on the board.',
+        'Tap the score bar above the board for the full table, tips on scoring better, and which flushes are still alive on the board.',
       ),
       el('h3', {}, 'Winning and losing'),
       el(

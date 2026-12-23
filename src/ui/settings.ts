@@ -1,6 +1,6 @@
 import { exportBackup, importBackup, jokerBank, PALETTES, saveSettings, unlockedCardBacks } from '../game/storage.ts';
 import type { CardBack, JokerAid, Palette, Theme } from '../game/storage.ts';
-import { el } from '../kit/dom.ts';
+import { el, many } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -159,7 +159,7 @@ export function openSettings(ctx: AppContext): void {
           const restored = importBackup(JSON.parse(text) as unknown);
           close();
           ctx.reload();
-          toast(`Restored ${restored.history} deals and ${restored.saves} saved games`);
+          toast(`Restored ${many(restored.history, 'deal')} and ${many(restored.saves, 'saved game')}`);
         })
         .catch((err: unknown) => toast(err instanceof Error ? err.message : 'Could not read that backup'));
     });

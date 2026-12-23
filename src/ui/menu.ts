@@ -175,7 +175,11 @@ function buildLevelRow(ctx: AppContext, level: Level, trophyTier: number): HTMLE
   const trophies = el('div', {
     class: 'trophy-strip',
     role: 'img',
-    'aria-label': `${TROPHY_NAMES[trophyTier]} trophy progress: ${trophyTier} of 4 earned`,
+    // Superstar is a fifth tier, above the four on show.
+    'aria-label':
+      trophyTier > 4
+        ? `${TROPHY_NAMES[trophyTier]}: all 4 trophies earned`
+        : `${TROPHY_NAMES[trophyTier]} trophy progress: ${trophyTier} of 4 earned`,
   });
   for (let tier = 1; tier <= 4; tier++) {
     trophies.append(

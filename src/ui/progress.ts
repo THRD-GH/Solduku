@@ -17,7 +17,7 @@ const ACHIEVEMENTS: { id: string; label: string; hint: string }[] = [
   { id: 'risk-taker', label: 'Risk Taker', hint: 'Close a unit from a full hand.' },
   { id: 'quest-chaser', label: 'Quest Chaser', hint: 'Finish the deal’s flush quest.' },
   { id: 'last-laugh', label: 'Last Laugh', hint: 'Win after the extra-joker rescue.' },
-  { id: 'clean-streak-3', label: 'Clean Streak', hint: 'Win three deals without banked aids.' },
+  { id: 'clean-streak-3', label: 'Clean Streak', hint: 'Win three new deals in a row without Joker aid, banked jokers or bonus slots.' },
 ];
 
 
