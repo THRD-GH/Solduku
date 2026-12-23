@@ -989,6 +989,32 @@ body {
   text-align: center;
 }
 
+/* Beside or under the board there is only as much room as the cards take. */
+@media (max-width: 460px), (orientation: landscape) and (max-height: 560px) {
+  .panel.hint-panel {
+    padding: 8px 12px 10px;
+  }
+
+  .hint-panel :is(.intro-kicker, .intro-note) {
+    display: none;
+  }
+
+  .hint-panel h2 {
+    margin: 0 0 2px;
+    font-size: 17px;
+  }
+
+  .hint-panel p {
+    margin: 0 0 5px;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .hint-panel .btn {
+    padding: 7px 4px;
+  }
+}
+
 .btn {
   font-size: 15px;
   padding: 11px 4px;
@@ -2096,6 +2122,11 @@ body {
   background: color-mix(in srgb, var(--legal) 40%, var(--cell));
   box-shadow: inset 0 0 0 2px var(--legal);
   cursor: pointer;
+}
+
+/* A cell of the last hint keeps its ring when the picked card fits there too. */
+.cell.legal.hinted {
+  box-shadow: inset 0 0 0 4px var(--accent);
 }
 
 .toast.bonus {

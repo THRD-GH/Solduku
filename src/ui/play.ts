@@ -648,6 +648,7 @@ export class PlayScreen {
     for (let i = 0; i < CELLS; i++) {
       const cell = this.cells[i];
       cell.className = 'cell';
+      if (this.hinted.has(i)) cell.classList.add('hinted');
       if (colOf(i) % 3 === 0 && colOf(i) !== 0) cell.classList.add('box-l');
       if (rowOf(i) % 3 === 0 && rowOf(i) !== 0) cell.classList.add('box-t');
 
@@ -990,6 +991,7 @@ export class PlayScreen {
     this.game.restart();
     this.finished = false;
     this.kept = true;
+    this.hinted.clear();
     this.lastTick = performance.now();
     this.ctx.applyWakeLock();
     this.render();
@@ -1004,6 +1006,7 @@ export class PlayScreen {
       this.render();
       return;
     }
+    this.hinted.clear();
     this.changed();
     if (this.game.lastUndoReturnedReplacement) toast('Undo: replacement card returned to its pile');
   }
@@ -1021,6 +1024,12 @@ export class PlayScreen {
   }
 
   private showHint(): void {
+    if (this.finished) return;
+    this.clearHint();
+    if (this.game.lost) {
+      this.lostPanel();
+      return;
+    }
     const step = this.game.hintStep();
     if (step === null) {
       toast('No named technique is available here. Use card positions and the safe-move preview to explore.');
@@ -1041,21 +1050,48 @@ export class PlayScreen {
           el('h2', {}, HINT_NAMES[step.technique] ?? step.technique),
           el('p', { class: 'summary' }, focus),
           el('p', {}, HINT_REASONS[step.technique] ?? 'This step narrows the cells that can take the next number.'),
-          el('p', { class: 'intro-note' }, 'The highlighted cells show the pattern. This hint does not play a card for you.'),
+          el('p', { class: 'intro-note' }, 'The cells stay marked until your next move.'),
           done,
         );
       },
-      { onClose: () => this.clearHint() },
+      { board: this.board, keepClear: [...this.hinted].map((cell) => this.cells[cell]) },
     );
   }
 
+  /** A hint on a lost deal would reason from the wrong card too, so say what is wrong instead. */
+  private lostPanel(): void {
+    openOverlay((close) => {
+      const undo = el('button', { class: 'btn primary', disabled: !this.game.canUndo() }, 'Undo last move');
+      undo.addEventListener('click', () => {
+        close();
+        this.doUndo();
+      });
+      const back = el('button', { class: 'btn' }, 'Close');
+      back.addEventListener('click', close);
+      return el(
+        'div',
+        { class: 'panel' },
+        el('h2', { class: 'bad' }, 'This deal can no longer be finished'),
+        el(
+          'p',
+          { class: 'summary' },
+          'A card you played earlier was legal but wrong, so there is no hint to give. Take moves back until the deal can be finished again.',
+        ),
+        el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr; margin-top: 12px' }, undo, back),
+      );
+    });
+  }
+
+  /** The cells of the last hint, marked until the board changes. */
+  private hinted = new Set<number>();
+
   private markHint(step: Step): void {
-    this.clearHint();
-    for (const cell of step.cells) this.cells[cell]?.classList.add('hinted');
-    if (step.solved) this.cells[step.solved.cell]?.classList.add('hinted');
+    this.hinted = new Set(step.solved ? [...step.cells, step.solved.cell] : step.cells);
+    for (const cell of this.hinted) this.cells[cell]?.classList.add('hinted');
   }
 
   private clearHint(): void {
+    this.hinted.clear();
     for (const cell of this.cells) cell.classList.remove('hinted');
   }
 
@@ -1094,6 +1130,7 @@ export class PlayScreen {
   }
 
   private afterMove(result: PlaceResult | null): void {
+    this.hinted.clear();
     this.render();
 
     if (result !== null && result.killedGrid && this.ctx.settings.warnDeadGrid) {

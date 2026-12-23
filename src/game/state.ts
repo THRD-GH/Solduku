@@ -485,7 +485,20 @@ export class Game {
   }
 
   /**
-   * The next sudoku step available on the current board.
+   * Lost for certain. The givens have one solution, so a single wrong card is
+   * enough; the search behind `completable` finds that too, but may run out of
+   * steps first and then gives the deal the benefit of the doubt.
+   */
+  get lost(): boolean {
+    return (
+      !this.completable ||
+      this.placed.some((card, i) => card !== null && !isJoker(card) && card.digit !== this.puzzle.solution[i])
+    );
+  }
+
+  /**
+   * The next sudoku step available on the current board. On a lost deal it can
+   * be wrong, since it reasons from the wrong card as well: look at `lost` first.
    *
    * The technique stack treats a naked single as bookkeeping rather than a
    * step worth naming, which is right when a hint is competing with cage
