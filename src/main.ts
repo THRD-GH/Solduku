@@ -28,7 +28,7 @@ import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import { openIntro } from './ui/intro.ts';
 import { openScoring } from './ui/scoring.ts';
-import { closeTopOverlay, onOverlayOpen, openOverlay, overlaysOpen, toast } from './ui/overlay.ts';
+import { closeTopOverlay, onOverlayClose, onOverlayOpen, openOverlay, overlaysOpen, toast } from './ui/overlay.ts';
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
 import { paintThemeToggles } from './ui/theme-toggle.ts';
@@ -78,31 +78,84 @@ class App implements AppContext {
   /**
    * Installed as a PWA there is no browser chrome, so the phone's back gesture
    * is the only back there is — and by default it leaves the app entirely,
-   * mid-deal. One history entry is kept while anything other than the menu is
-   * on screen, and going back spends it: the top panel closes, or the menu
+   * mid-deal. One history entry is kept while anything other than the bare menu
+   * is on screen, and going back spends it: the top panel closes, or the menu
    * comes back. Only from the bare menu does back leave.
+   *
+   * "While", not "since": the entry is let go the moment it stops being wanted,
+   * however that happened. A panel closed by its own button used to leave the
+   * entry standing, and the press that should have left the app was spent
+   * redrawing the menu over itself.
    */
   private guarded = false;
 
+  /**
+   * A back() this app asked for itself, to spend the entry it was holding. The
+   * popstate it causes is not somebody pressing back, and must not be read as
+   * one.
+   */
+  private spending = false;
+
+  /** The bare menu wants no entry; a deal does, and so does any panel. */
+  private onMenu = false;
+
   private guardBackButton(): void {
     onOverlayOpen(() => this.armBack());
+    onOverlayClose(() => this.syncGuard());
     window.addEventListener('popstate', () => {
+      // Our own doing, and already acted on before it was asked for.
+      if (this.spending) {
+        this.spending = false;
+        return;
+      }
       if (closeTopOverlay()) {
-        // The panel took the press; arm another for what is underneath.
+        // The panel took the press. Whether another entry is wanted for what is
+        // underneath depends on what that is, and the close hook has just asked.
         this.guarded = false;
-        this.armBack();
         return;
       }
       if (!this.guarded) return;
+      // The press spent the entry, and the menu wants none.
       this.guarded = false;
-      this.goMenu(true);
+      this.goMenu();
     });
   }
 
   private armBack(): void {
     if (this.guarded) return;
+    // Whatever became of the last back() we asked for, this is a fresh entry
+    // and the next popstate belongs to whoever presses back.
+    this.spending = false;
     history.pushState({ sd: 'back' }, '');
     this.guarded = true;
+  }
+
+  private guardWanted(): boolean {
+    return !this.onMenu || overlaysOpen() > 0;
+  }
+
+  /**
+   * Match the entry we hold to the screen, once the dust has settled.
+   *
+   * Deferred by a microtask because closing a panel is so often the first half
+   * of going somewhere: the win panel closes and then deals the next one.
+   * Judged at the moment of the close, that would spend the entry and at once
+   * push another, and since back() only takes effect on the next turn of the
+   * loop, it would land on the entry just pushed and quietly take it away.
+   */
+  private syncQueued = false;
+  private syncGuard(): void {
+    if (this.syncQueued) return;
+    this.syncQueued = true;
+    queueMicrotask(() => {
+      this.syncQueued = false;
+      if (this.guardWanted()) this.armBack();
+      else if (this.guarded) {
+        this.guarded = false;
+        this.spending = true;
+        history.back();
+      }
+    });
   }
 
   /**
@@ -148,14 +201,16 @@ class App implements AppContext {
     this.root.append(node);
   }
 
-  goMenu(fromBack = false): void {
-    // Leaving by a button rather than the back gesture: spend the held entry
-    // instead of stacking another — the popstate that follows mounts the menu.
-    if (!fromBack && this.guarded) {
-      history.back();
-      return;
-    }
+  /**
+   * The menu is put up here and now, whoever asked for it, and the history entry
+   * is settled afterwards. Waiting for a popstate to do it made the button only
+   * as reliable as the back() underneath it.
+   */
+  goMenu(): void {
+    this.ticket += 1;
+    this.onMenu = true;
     this.mount(buildMenu(this));
+    this.syncGuard();
   }
 
   openHelp(): void {
@@ -191,7 +246,11 @@ class App implements AppContext {
     this.playPuzzle({ level, number });
   }
 
+  /** Which deal is being waited for. One that nobody waits for any more is not opened. */
+  private ticket = 0;
+
   playPuzzle(id: PuzzleId): void {
+    const mine = ++this.ticket;
     // Every deal keeps its own save, so opening one you have started carries
     // on from where you left it. Restart is there for starting over.
     const saved = loadSaveFor(id);
@@ -200,20 +259,31 @@ class App implements AppContext {
       return;
     }
 
+    // The higher belts take seconds to make. Cancel, the shade around the panel,
+    // Escape and the browser's Back all call it off.
     const close = openOverlay(
-      () =>
-        el(
+      (dismiss) => {
+        const cancel = el('button', { class: 'btn wide' }, 'Cancel');
+        cancel.addEventListener('click', dismiss);
+        return el(
           'div',
           { class: 'panel won' },
           el('div', { class: 'spinner' }),
           el('h2', {}, `Dealing ${formatPuzzleId(id)}`),
           el('p', { class: 'summary' }, 'Digging the givens and proving one solution.'),
-        ),
-      { dismissable: false },
+          cancel,
+        );
+      },
+      {
+        onClose: () => {
+          this.ticket += 1;
+        },
+      },
     );
 
     void getPuzzle(id)
       .then((puzzle) => {
+        if (mine !== this.ticket) return;
         close();
         const aid = this.settings.jokerAid;
         const spend = Math.min(this.settings.jokerSpend, jokerBank());
@@ -235,6 +305,7 @@ class App implements AppContext {
         if (pool.length > 0) prefetch({ level: id.level, number: pool[0] });
       })
       .catch((err: unknown) => {
+        if (mine !== this.ticket) return;
         close();
         toast(err instanceof Error ? err.message : 'Could not deal that puzzle');
       });
@@ -245,6 +316,7 @@ class App implements AppContext {
   }
 
   private startGame(game: Game, spent = false): void {
+    this.onMenu = false;
     this.armBack();
     this.play?.destroy();
     clear(this.root);

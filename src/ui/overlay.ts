@@ -14,6 +14,12 @@ export const onOverlayOpen = (fn: () => void): void => {
   onOpen = fn;
 };
 
+/** And when one closes, so it can let the entry go again. */
+let onClosed: (() => void) | null = null;
+export const onOverlayClose = (fn: () => void): void => {
+  onClosed = fn;
+};
+
 /** How many panels are open. While any is, the keyboard belongs to it and not to the board. */
 export const overlaysOpen = (): number => stack.length;
 
@@ -88,6 +94,7 @@ export function openOverlay(
     window.removeEventListener('resize', place);
     if (onTop && before?.isConnected) before.focus({ preventScroll: true });
     opts.onClose?.();
+    onClosed?.();
   };
   entry.close = close;
   stack.push(entry);
