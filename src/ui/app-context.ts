@@ -15,6 +15,9 @@ export interface AppContext {
   /** Re-read locally stored data after restoring a backup. */
   reload(): void;
   goMenu(): void;
+  /** The deal won last, while it can still be looked at again. */
+  readonly finishedDeal: PuzzleId | null;
+  openFinishedDeal(): void;
   /** A compact first-time explanation, also available from Help. */
   openIntro(): void;
   openHelp(): void;

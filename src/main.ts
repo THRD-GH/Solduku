@@ -51,6 +51,12 @@ class App implements AppContext {
 
   private root: HTMLElement;
   private play: PlayScreen | null = null;
+  /**
+   * The deal won last, screen and all, so that it can be looked at again from
+   * the main page. Only in memory: it goes when another deal is on the table,
+   * when it is restarted, and when a backup replaces the stored games.
+   */
+  private won: PlayScreen | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -181,7 +187,8 @@ class App implements AppContext {
 
   /** Only worth holding while a deal is open. */
   applyWakeLock(): void {
-    keepScreenAwake(this.settings.keepAwake && this.play !== null && !this.play.isPaused && !document.hidden);
+    const playing = this.play !== null && !this.play.isPaused && !this.play.lookedAtAgain;
+    keepScreenAwake(this.settings.keepAwake && playing && !document.hidden);
   }
 
   refreshBoard(): void {
@@ -192,13 +199,27 @@ class App implements AppContext {
     this.settings = loadSettings();
     this.history = loadHistory();
     this.applyTheme();
+    this.leaveDeal();
+    this.won = null;
     this.goMenu();
   }
 
-  /** Close the deal on screen, which also saves it. */
+  /** Close the deal on screen, which also saves it. A finished one is kept to look at. */
   private leaveDeal(): void {
-    this.play?.destroy();
+    if (this.play === null) return;
+    this.play.leave();
+    this.won = this.play.finished ? this.play : null;
     this.play = null;
+  }
+
+  get finishedDeal(): PuzzleId | null {
+    return this.won?.game.id ?? null;
+  }
+
+  openFinishedDeal(): void {
+    if (this.won === null) return;
+    this.won.comeBack();
+    this.show(this.won);
   }
 
   private mount(node: HTMLElement): void {
@@ -326,11 +347,15 @@ class App implements AppContext {
   }
 
   private startGame(game: Game, spent = false): void {
+    this.leaveDeal();
+    this.show(new PlayScreen(this, game, spent));
+    this.won = null;
+  }
+
+  private show(screen: PlayScreen): void {
     this.onMenu = false;
     this.armBack();
-    this.leaveDeal();
     clear(this.root);
-    const screen = new PlayScreen(this, game, spent);
     this.play = screen;
     this.root.append(screen.root);
     this.applyWakeLock();

@@ -66,9 +66,16 @@ export function buildMenu(ctx: AppContext): HTMLElement {
 
   const resumeBtn = el('button', { class: 'btn primary wide' });
   const resumeActions = el('div', { class: 'actions' }, resumeBtn);
+  const won = ctx.finishedDeal;
+  if (won !== null) {
+    const again = el('button', { class: 'btn', 'aria-label': `Finished deal ${formatPuzzleId(won)}` }, 'Finished deal');
+    again.addEventListener('click', () => ctx.openFinishedDeal());
+    resumeActions.append(again);
+  }
   const refreshResume = (): void => {
     const saves = allSaves();
-    resumeActions.hidden = saves.length === 0;
+    resumeBtn.hidden = saves.length === 0;
+    resumeActions.hidden = saves.length === 0 && won === null;
     resumeBtn.textContent =
       saves.length === 1 ? `Resume ${formatPuzzleId(saves[0].id)}` : `${saves.length} unfinished games`;
   };

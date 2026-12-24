@@ -2237,6 +2237,17 @@ body {
 .menu-screen > .hint-line { order: 7; }
 .menu-screen > .build-stamp { order: 8; }
 
+/* Resume and "Finished deal" share the row if both fit. */
+.menu-screen > .actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.menu-screen > .actions .btn {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
 .menu-screen .home-tally {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;

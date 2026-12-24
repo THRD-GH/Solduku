@@ -350,9 +350,11 @@ export class PlayScreen {
   private timerBox: HTMLElement;
   private undoBtn: HTMLButtonElement;
   private redoBtn: HTMLButtonElement;
-  private tickId: number;
+  private tickId: number | undefined;
   private lastTick = performance.now();
-  private finished = false;
+  finished = false;
+  /** A finished deal opened from the main page. The screen is not kept awake for it. */
+  lookedAtAgain = false;
   /** Whether this deal is among the unfinished games. */
   private kept: boolean;
   private pauseNode: HTMLElement | null = null;
@@ -590,7 +592,17 @@ export class PlayScreen {
     if (this.game.dead) this.deadPanel();
   }
 
-  destroy(): void {
+  /** Put a finished deal back on the screen, as it was left. */
+  comeBack(): void {
+    this.lookedAtAgain = true;
+    // For Restart. A finished deal has no clock to run.
+    this.tickId = window.setInterval(() => this.tick(), 1000);
+    // The settings may have changed in the meantime.
+    this.render();
+  }
+
+  /** Taken off the screen, for good or, if it is finished, to be looked at again. */
+  leave(): void {
     window.clearInterval(this.tickId);
     this.stopFireworks?.();
     this.stopFireworks = null;
@@ -1011,6 +1023,7 @@ export class PlayScreen {
   private doRestart(): void {
     this.game.restart();
     this.finished = false;
+    this.lookedAtAgain = false;
     this.kept = true;
     this.hinted.clear();
     this.lastTick = performance.now();
