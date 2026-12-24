@@ -1232,6 +1232,10 @@ body {
   background: rgb(0 0 0 / 0.12);
 }
 
+.overlay.clear {
+  background: transparent;
+}
+
 /* The sum calculator is read against the board, so the board can be made
    visible through it. --glass is driven by the slider in its footer, and
    starts solid every time the panel is opened. */

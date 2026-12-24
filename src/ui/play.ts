@@ -532,7 +532,12 @@ export class PlayScreen {
       { class: 'homebtn', title: 'Home', 'aria-label': 'Home' },
       homeIcon(),
     );
-    home.addEventListener('click', () =>
+    home.addEventListener('click', () => {
+      // A finished deal is on record and nothing of it is saved, so there is nothing to ask.
+      if (this.finished) {
+        ctx.goMenu();
+        return;
+      }
       confirmDialog(
         this.kept || !this.game.untouched
           ? 'Return to the home screen? This deal will be saved so you can resume it later.'
@@ -542,8 +547,8 @@ export class PlayScreen {
           ctx.goMenu();
         },
         'Go home',
-      ),
-    );
+      );
+    });
     // Leaving belongs with the deal's identity, not among the play controls.
     titlebar.append(home);
 
@@ -1313,6 +1318,7 @@ export class PlayScreen {
       {
         dismissable: true,
         board: this.board,
+        clear: true,
         onClose: () => {
           this.stopFireworks?.();
           this.stopFireworks = null;

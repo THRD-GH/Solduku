@@ -65,13 +65,15 @@ export function openOverlay(
     dismissable?: boolean;
     /** The board, for a panel that is read against it. The shade over the board is then lighter. */
     board?: Element;
+    /** No shade at all, so that the finished board shows in its own colours. */
+    clear?: boolean;
     /** Cells of the board this panel must not cover. */
     keepClear?: readonly Element[];
     onClose?: () => void;
   } = {},
 ): () => void {
   const dismissable = opts.dismissable ?? true;
-  const backdrop = el('div', { class: `overlay guarded${opts.board ? ' by-board' : ''}` });
+  const backdrop = el('div', { class: `overlay guarded${opts.board ? ' by-board' : ''}${opts.clear ? ' clear' : ''}` });
 
   // The panel is inert to begin with; the backdrop still swallows the tap, so
   // it cannot fall through to the game either.
