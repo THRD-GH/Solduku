@@ -379,6 +379,10 @@ function saveKeys(): string[] {
   return keys;
 }
 
+/** What the main page is drawn from: the list of deals, the bank, and which deals are unfinished. */
+export const menuMark = (): string =>
+  JSON.stringify([localStorage.getItem(KEY.history), localStorage.getItem(KEY.rewards), saveKeys().sort()]);
+
 /** Whether this deal is under a stored key that has changed. No key means all of them. */
 export const holdsSaveOf = (key: string | null, id: PuzzleId): boolean => key === null || key === saveKeyFor(id);
 

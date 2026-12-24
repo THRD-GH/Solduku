@@ -4,7 +4,7 @@ import { kept } from './stub-storage.mjs';
 import { generatePuzzle } from '../src/core/classic.ts';
 import { Game } from '../src/game/state.ts';
 
-const { changeHistory, holdsSaveOf, loadHistory, loadSaveFor, markFinished, markStarted, samePosition, saveClock, saveGame } =
+const { changeHistory, holdsSaveOf, loadHistory, loadSaveFor, markFinished, markStarted, menuMark, samePosition, saveClock, saveGame, clearSaveFor } =
   await import('../src/game/storage.ts');
 
 const id = { level: 1, number: 2 };
@@ -100,4 +100,20 @@ test('a stored key is matched to its own deal', () => {
   assert.equal(holdsSaveOf(key, id), true);
   assert.equal(holdsSaveOf(key, { level: 1, number: 21 }), false);
   assert.equal(holdsSaveOf(null, id), true);
+});
+
+test('the main page is out of date after a win or a new deal, not after a move or the time', () => {
+  const [game] = twoCopies();
+  const drawn = menuMark();
+  move(game);
+  saveGame(game.toSave(), 2000);
+  game.elapsedMs += 5000;
+  assert.ok(saveClock(game.toSave(), 3000));
+  assert.equal(menuMark(), drawn);
+  clearSaveFor(id);
+  assert.notEqual(menuMark(), drawn, 'no longer unfinished');
+  saveGame(game.toSave());
+  assert.equal(menuMark(), drawn);
+  changeHistory((history) => markFinished(history, id, 500, 2));
+  assert.notEqual(menuMark(), drawn, 'won');
 });

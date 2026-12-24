@@ -17,6 +17,7 @@ import {
   loadHistory,
   loadSaveFor,
   loadSettings,
+  menuMark,
   mergeBackup,
   saveSettings,
   spendJokers,
@@ -78,7 +79,9 @@ class App implements AppContext {
     });
     // Another copy of the game, in a window beside this one, has written something.
     window.addEventListener('storage', (e) => {
-      if (this.play && !document.hidden && holdsSaveOf(e.key, this.play.game.id)) this.play.takeIn();
+      if (document.hidden) return;
+      if (this.play === null) this.refreshMenu();
+      else if (holdsSaveOf(e.key, this.play.game.id)) this.play.takeIn();
     });
 
     // A shared link names a deal outright; honour it instead of the menu.
@@ -93,7 +96,19 @@ class App implements AppContext {
   /** The game may be open twice, and have been played in the other copy meanwhile. */
   private shownAgain(): void {
     if (this.play) this.play.takeIn();
-    else if (overlaysOpen() === 0) this.goMenu();
+    else this.refreshMenu();
+  }
+
+  /** What was stored when the main page was drawn. */
+  private drawnFrom = '';
+  /** The main page is out of date, and waits for the panel over it to close. */
+  private menuStale = false;
+
+  /** Draw a main page left open again if the other copy has won, begun or removed a deal. */
+  private refreshMenu(): void {
+    if (menuMark() === this.drawnFrom) return;
+    if (overlaysOpen() > 0) this.menuStale = true;
+    else this.goMenu();
   }
 
   /**
@@ -170,6 +185,7 @@ class App implements AppContext {
     this.syncQueued = true;
     queueMicrotask(() => {
       this.syncQueued = false;
+      if (this.menuStale && this.onMenu && overlaysOpen() === 0) this.goMenu();
       if (this.guardWanted()) this.armBack();
       else if (this.guarded) {
         this.guarded = false;
@@ -255,6 +271,8 @@ class App implements AppContext {
     // stored, and would otherwise not offer the deal the player has just left.
     this.leaveDeal();
     this.history = loadHistory();
+    this.drawnFrom = menuMark();
+    this.menuStale = false;
     this.mount(buildMenu(this));
     this.syncGuard();
   }
