@@ -363,6 +363,8 @@ export class PlayScreen {
   private kept: boolean;
   /** When the stored deal was written that this one last read or wrote. */
   private seen: number | undefined;
+  /** The last change could not be written, as when the browser's storage is full. */
+  private unwritten = false;
   /** Closes the panel that speaks of the cards as they lie, while one is open. */
   private closeRemark: (() => void) | null = null;
   /** No move is left in what was taken in during a pause: said when the pause ends. */
@@ -674,6 +676,11 @@ export class PlayScreen {
    */
   takeIn(): void {
     if (this.finished) return;
+    if (this.unwritten) {
+      // The cards here are the newer ones.
+      this.store();
+      return;
+    }
     const stored = loadSaveFor(this.game.id);
     if (stored === null) {
       // Won or removed there. The cards stay, and are kept again from the next move on.
@@ -1262,10 +1269,15 @@ export class PlayScreen {
 
   /**
    * At a pause and on the way out nothing has changed but the time, and nothing
-   * else is written: the cards here may be older than the stored ones.
+   * else is written: the cards here may be older than the stored ones. A change
+   * that could not be written before is tried again.
    */
   private saveTime(): void {
     if (this.finished || !this.kept) return;
+    if (this.unwritten) {
+      this.store();
+      return;
+    }
     const now = Date.now();
     if (saveClock(this.game.toSave(), now)) this.seen = now;
   }
@@ -1275,8 +1287,11 @@ export class PlayScreen {
       this.kept = true;
       this.ctx.history = changeHistory((history) => markStarted(history, this.game.id));
     }
-    this.seen = Date.now();
-    const removed = saveGame(this.game.toSave(), this.seen);
+    const now = Date.now();
+    const removed = saveGame(this.game.toSave(), now);
+    this.unwritten = removed === null;
+    if (removed === null) return;
+    this.seen = now;
     if (removed.length === 0) return;
     // It is gone from the list, so it goes back among the deals to choose from,
     // unless it was a won deal being played again.

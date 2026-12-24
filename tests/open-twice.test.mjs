@@ -117,3 +117,23 @@ test('the main page is out of date after a win or a new deal, not after a move o
   changeHistory((history) => markFinished(history, id, 500, 2));
   assert.notEqual(menuMark(), drawn, 'won');
 });
+
+test('with the storage full, a failed write says so and the stored deal stays', () => {
+  const [game] = twoCopies();
+  const stored = loadSaveFor(id);
+  const { setItem } = localStorage;
+  localStorage.setItem = () => {
+    throw new Error('QuotaExceededError');
+  };
+  try {
+    game.elapsedMs += 5000;
+    assert.equal(saveClock(game.toSave(), 2000), false);
+    move(game);
+    assert.equal(saveGame(game.toSave(), 2000), null);
+  } finally {
+    localStorage.setItem = setItem;
+  }
+  assert.deepEqual(loadSaveFor(id), stored);
+  assert.deepEqual(saveGame(game.toSave(), 3000), []);
+  assert.equal(loadSaveFor(id).savedAt, 3000);
+});

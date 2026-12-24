@@ -177,11 +177,14 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
-function write(key: string, value: unknown): void {
+/** False if it could not be written. */
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
     // Private browsing or a full quota — the game still plays, it just forgets.
+    return false;
   }
 }
 
@@ -201,7 +204,7 @@ function complete(stored: Partial<Settings>): Settings {
 }
 
 export const loadSettings = (): Settings => complete(read<Partial<Settings>>(KEY.settings, {}));
-export const saveSettings = (s: Settings): void => write(KEY.settings, s);
+export const saveSettings = (s: Settings): void => void write(KEY.settings, s);
 
 /** What the night mode button does next: day from either dark theme, and back to the one last in use. */
 export const nextTheme = (s: Pick<Settings, 'theme' | 'darkTheme'>): Theme => (s.theme === 'day' ? s.darkTheme : 'day');
@@ -348,7 +351,7 @@ function dropZeroTimes(history: History): History {
 }
 
 export const loadHistory = (): History => dropZeroTimes(read<History>(KEY.history, {}));
-export const saveHistory = (h: History): void => write(KEY.history, h);
+export const saveHistory = (h: History): void => void write(KEY.history, h);
 
 /**
  * The one way a record changes while the game runs. The game may be open twice,
@@ -635,10 +638,10 @@ export function mergeBackup(raw: unknown): { history: number; saves: number } {
 
 /**
  * Keep a deal as it stands. Past MAX_SAVES the ones left longest make room, and
- * they are returned, so the player can be told.
+ * they are returned, so the player can be told. Null if it could not be written.
  */
-export function saveGame(game: SavedGame, now = Date.now()): PuzzleId[] {
-  write(saveKeyFor(game.id), { ...game, savedAt: now });
+export function saveGame(game: SavedGame, now = Date.now()): PuzzleId[] | null {
+  if (!write(saveKeyFor(game.id), { ...game, savedAt: now })) return null;
 
   const keys = saveKeys();
   if (keys.length <= MAX_SAVES) return [];
@@ -674,8 +677,7 @@ export function samePosition(a: SavedGame, b: SavedGame): boolean {
 export function saveClock(game: SavedGame, now = Date.now()): boolean {
   const saved = loadSaveFor(game.id);
   if (saved === null || saved.elapsedMs >= game.elapsedMs || !samePosition(saved, game)) return false;
-  write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: now });
-  return true;
+  return write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: now });
 }
 
 export const clearSaveFor = (id: PuzzleId): void => localStorage.removeItem(saveKeyFor(id));
