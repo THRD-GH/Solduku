@@ -33,6 +33,7 @@ import { openScoring } from './ui/scoring.ts';
 import { closeTopOverlay, onOverlayClose, onOverlayOpen, openOverlay, overlaysOpen, toast } from './ui/overlay.ts';
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
+import { expectSecondTap } from './ui/pointer.ts';
 import { paintThemeToggles } from './ui/theme-toggle.ts';
 import { openProgress } from './ui/progress.ts';
 import type { AppContext } from './ui/app-context.ts';
@@ -266,6 +267,7 @@ class App implements AppContext {
    */
   goMenu(): void {
     this.ticket += 1;
+    const redrawn = this.onMenu;
     this.onMenu = true;
     // The deal being left saves itself first. The menu is built from what is
     // stored, and would otherwise not offer the deal the player has just left.
@@ -275,6 +277,7 @@ class App implements AppContext {
     this.menuStale = false;
     this.mount(buildMenu(this));
     this.syncGuard();
+    if (!redrawn) expectSecondTap();
   }
 
   openHelp(): void {

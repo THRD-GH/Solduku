@@ -59,8 +59,14 @@ const DOUBLE_TAP_MS = 400;
  */
 const CLICK_AFTER_POINTER_MS = 1000;
 
+/** A second tap this soon after the main page has come up, and this near to the first, belongs to the first. */
+const SECOND_TAP_MS = 400;
+const SECOND_TAP_PX = 48;
+
 /** When a finger or a mouse last touched anything on the page. */
 let lastPointer = -Infinity;
+/** Where the last press began. */
+let lastDown: { x: number; y: number } | null = null;
 /** The control whose press has been dealt with, until the next press. */
 let dealtWith: HTMLElement | null = null;
 
@@ -75,12 +81,43 @@ const startedOn = new Map<number, HTMLElement>();
 const early = { capture: true, passive: true };
 window.addEventListener('pointerdown', (e) => {
   lastPointer = performance.now();
+  lastDown = { x: e.clientX, y: e.clientY };
   dealtWith = null;
   startedOn.delete(e.pointerId);
 }, early);
 window.addEventListener('pointerup', () => {
   lastPointer = performance.now();
 }, early);
+
+/** The press that brought up the main page, for as long as a second tap may follow it. */
+let spent: { x: number; y: number; until: number } | null = null;
+/** Not on the page, so a press dealt with by it has no click anywhere. */
+const nowhere = document.createElement('i');
+
+/**
+ * Called when the main page has taken the place of a deal. A finger that taps
+ * twice by habit has left the deal with the first tap, and the second would
+ * press whatever the main page has in that place. If a key brought the page up,
+ * there is no second tap to wait for.
+ */
+export const expectSecondTap = (): void => {
+  const now = performance.now();
+  const byPointer = now - lastPointer < CLICK_AFTER_POINTER_MS;
+  spent = lastDown !== null && byPointer ? { ...lastDown, until: now + SECOND_TAP_MS } : null;
+};
+
+// Has to come after the listener above that clears `dealtWith`. Timed by when the
+// finger went down: a slow phone delivers the second tap only once the page stands.
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (spent === null || e.timeStamp > spent.until) return;
+    if (Math.hypot(e.clientX - spent.x, e.clientY - spent.y) > SECOND_TAP_PX) return;
+    e.stopImmediatePropagation();
+    dealtWith = nowhere;
+  },
+  true,
+);
 
 /** A finger's or a mouse's click. A key and a screen reader send 0 for `detail`. */
 export const fromPointer = (e: MouseEvent): boolean =>
