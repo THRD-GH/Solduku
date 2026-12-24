@@ -1,6 +1,6 @@
 import { LEVEL_NAMES } from '../core/classic.ts';
 import { formatPuzzleId } from '../core/types.ts';
-import { allSaves, clearSaveFor, releasePuzzle, saveHistory } from '../game/storage.ts';
+import { allSaves, changeHistory, clearSaveFor, releasePuzzle } from '../game/storage.ts';
 import { el, formatTime, many } from '../kit/dom.ts';
 import { confirmDialog, openOverlay } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
@@ -41,8 +41,7 @@ export function openUnfinishedPicker(ctx: AppContext, onRemove: () => void): voi
           `Remove ${formatPuzzleId(id)} from unfinished games? Its saved board and current score will be cleared, and the deal can be started fresh.`,
           () => {
             clearSaveFor(id);
-            releasePuzzle(ctx.history, id);
-            saveHistory(ctx.history);
+            ctx.history = changeHistory((history) => releasePuzzle(history, id));
             row.remove();
             onRemove();
             const remaining = allSaves().length;

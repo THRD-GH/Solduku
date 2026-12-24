@@ -1,7 +1,7 @@
 import { LEVEL_CONFIG, LEVELS, LEVEL_GRADE, LEVEL_LOGIC, LEVEL_NAMES, LEVEL_RANK_NOTE } from '../core/classic.ts';
 import type { Level } from '../core/types.ts';
 import { formatPuzzleId } from '../core/types.ts';
-import { POOL_SIZE, allSaves, freeSlotBank, jokerBank, levelHighScores, levelStats, levelTrophy, progression, trophyForRecord, TROPHY_NAMES, unplayedNumbers } from '../game/storage.ts';
+import { POOL_SIZE, allSaves, freeSlotBank, jokerBank, levelHighScores, levelStats, levelTrophy, loadHistory, progression, trophyForRecord, TROPHY_NAMES, unplayedNumbers } from '../game/storage.ts';
 import { buildStamp, el } from '../kit/dom.ts';
 import { beltMark, trophyIcon } from './glyphs.ts';
 import { clear } from '../kit/dom.ts';
@@ -87,7 +87,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
         refreshResume();
         drawLevels();
       });
-    }
+    } else refreshResume();
   });
   refreshResume();
   screen.append(resumeActions);
@@ -267,6 +267,7 @@ function openLevelInfo(level: Level): void {
 const RANGE_SIZE = 100;
 
 export function openPicker(ctx: AppContext, level: Level): void {
+  ctx.history = loadHistory();
   const available = new Set(unplayedNumbers(ctx.history, level));
 
   openOverlay((close) => {

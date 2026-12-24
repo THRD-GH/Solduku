@@ -3,7 +3,7 @@ import { formatPuzzleId } from '../core/types.ts';
 import type { Level } from '../core/types.ts';
 import { challenges, targetReached } from '../game/challenges.ts';
 import type { Challenge } from '../game/challenges.ts';
-import { freeSlotBank, levelHighScores, levelStats, levelTrophy, progression, totalStats, TROPHY_NAMES, unlockedCardBacks } from '../game/storage.ts';
+import { freeSlotBank, levelHighScores, levelStats, levelTrophy, loadHistory, progression, totalStats, TROPHY_NAMES, unlockedCardBacks } from '../game/storage.ts';
 import { SUPERSTAR_TIER } from '../core/scoring.ts';
 import { trophyIcon } from './glyphs.ts';
 import type { History } from '../game/storage.ts';
@@ -44,6 +44,7 @@ function records(history: History): string {
 }
 
 export function openProgress(ctx: AppContext): void {
+  ctx.history = loadHistory();
   openOverlay((close) => {
     const p = progression();
     const totals = totalStats(ctx.history);

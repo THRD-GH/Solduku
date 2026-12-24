@@ -350,6 +350,18 @@ function dropZeroTimes(history: History): History {
 export const loadHistory = (): History => dropZeroTimes(read<History>(KEY.history, {}));
 export const saveHistory = (h: History): void => write(KEY.history, h);
 
+/**
+ * The one way a record changes while the game runs. The game may be open twice,
+ * so the list is read again first: writing it back from memory would wipe out
+ * what the other copy has won in the meantime. Go on with what is returned.
+ */
+export function changeHistory(change: (history: History) => void): History {
+  const history = loadHistory();
+  change(history);
+  saveHistory(history);
+  return history;
+}
+
 /** Deals are saved one key per puzzle, so every unfinished deal keeps its own
  *  table state and can be picked up where it was left. */
 const savePrefix = 'sd:v1:save:';
@@ -366,6 +378,9 @@ function saveKeys(): string[] {
   }
   return keys;
 }
+
+/** Whether this deal is under a stored key that has changed. No key means all of them. */
+export const holdsSaveOf = (key: string | null, id: PuzzleId): boolean => key === null || key === saveKeyFor(id);
 
 export function loadSaveFor(id: PuzzleId): SavedGame | null {
   return read<SavedGame | null>(saveKeyFor(id), null);
@@ -618,8 +633,8 @@ export function mergeBackup(raw: unknown): { history: number; saves: number } {
  * Keep a deal as it stands. Past MAX_SAVES the ones left longest make room, and
  * they are returned, so the player can be told.
  */
-export function saveGame(game: SavedGame): PuzzleId[] {
-  write(saveKeyFor(game.id), { ...game, savedAt: Date.now() });
+export function saveGame(game: SavedGame, now = Date.now()): PuzzleId[] {
+  write(saveKeyFor(game.id), { ...game, savedAt: now });
 
   const keys = saveKeys();
   if (keys.length <= MAX_SAVES) return [];
@@ -632,6 +647,31 @@ export function saveGame(game: SavedGame): PuzzleId[] {
       localStorage.removeItem(key);
       return parsePuzzleId(key.slice(savePrefix.length)) ?? [];
     });
+}
+
+/** The same cards in the same places, by the same moves. The time does not count. */
+export function samePosition(a: SavedGame, b: SavedGame): boolean {
+  const position = (g: SavedGame): string => {
+    const jokers = g.initialJokers ?? g.puzzle.jokerCount ?? 0;
+    return JSON.stringify([
+      g.placed, g.hand, g.free, g.deckPos, g.score, g.moves ?? [],
+      jokers, g.jokerPile ?? jokers, g.bankedJokers ?? 0, g.bonusSlots ?? 0,
+    ]);
+  };
+  return position(a) === position(b);
+}
+
+/**
+ * The clock of a stored deal, brought up to where it stands. Nothing but the
+ * clock is written, and only over the position it belongs to: a copy of the game
+ * left open somewhere must not put its older cards, or its time, over newer ones.
+ * A deal with nothing stored stays that way. True if it was written.
+ */
+export function saveClock(game: SavedGame, now = Date.now()): boolean {
+  const saved = loadSaveFor(game.id);
+  if (saved === null || saved.elapsedMs >= game.elapsedMs || !samePosition(saved, game)) return false;
+  write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: now });
+  return true;
 }
 
 export const clearSaveFor = (id: PuzzleId): void => localStorage.removeItem(saveKeyFor(id));

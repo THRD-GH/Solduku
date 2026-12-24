@@ -11,6 +11,7 @@ import { Game } from './game/state.ts';
 import {
   clearPuzzleLink,
   exportBackup,
+  holdsSaveOf,
   jokerBank,
   linkedPuzzle,
   loadHistory,
@@ -69,7 +70,15 @@ class App implements AppContext {
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.play?.pause();
+      else this.shownAgain();
       this.applyWakeLock();
+    });
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) this.shownAgain();
+    });
+    // Another copy of the game, in a window beside this one, has written something.
+    window.addEventListener('storage', (e) => {
+      if (this.play && !document.hidden && holdsSaveOf(e.key, this.play.game.id)) this.play.takeIn();
     });
 
     // A shared link names a deal outright; honour it instead of the menu.
@@ -79,6 +88,12 @@ class App implements AppContext {
     this.goMenu();
     if (linked !== null) this.playPuzzle(linked);
     else if (!this.settings.introSeen) this.openIntro();
+  }
+
+  /** The game may be open twice, and have been played in the other copy meanwhile. */
+  private shownAgain(): void {
+    if (this.play) this.play.takeIn();
+    else if (overlaysOpen() === 0) this.goMenu();
   }
 
   /**
@@ -197,7 +212,6 @@ class App implements AppContext {
 
   reload(): void {
     this.settings = loadSettings();
-    this.history = loadHistory();
     this.applyTheme();
     this.leaveDeal();
     this.won = null;
@@ -240,6 +254,7 @@ class App implements AppContext {
     // The deal being left saves itself first. The menu is built from what is
     // stored, and would otherwise not offer the deal the player has just left.
     this.leaveDeal();
+    this.history = loadHistory();
     this.mount(buildMenu(this));
     this.syncGuard();
   }
@@ -268,6 +283,7 @@ class App implements AppContext {
   }
 
   playRandom(level: Level): void {
+    this.history = loadHistory();
     const pool = unplayedNumbers(this.history, level);
     if (pool.length === 0) {
       toast('Every deal in this level has been played');
@@ -316,6 +332,12 @@ class App implements AppContext {
       .then((puzzle) => {
         if (mine !== this.ticket) return;
         close();
+        // Begun in another copy of the game while this one was making it.
+        const begun = loadSaveFor(id);
+        if (begun) {
+          this.resume(begun);
+          return;
+        }
         const aid = this.settings.jokerAid;
         const spend = Math.min(this.settings.jokerSpend, jokerBank());
         if (spend > 0) spendJokers(spend);

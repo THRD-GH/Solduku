@@ -11,20 +11,24 @@ import {
 } from '../core/types.ts';
 import type { Card } from '../core/types.ts';
 import { challenges, targetReached } from '../game/challenges.ts';
-import type { Game, PlaceResult, Zone } from '../game/state.ts';
+import { Game } from '../game/state.ts';
+import type { PlaceResult, Zone } from '../game/state.ts';
 import {
+  changeHistory,
   clearSaveFor,
   awardScoreTrophy,
   earnWinReward,
   freeSlotBank,
   jokerBank,
+  loadHistory,
   loadSaveFor,
   markFinished,
   markStarted,
   MAX_SAVES,
   releasePuzzle,
+  samePosition,
+  saveClock,
   saveGame,
-  saveHistory,
   spendFreeSlot,
   spendJokers,
   TROPHY_NAMES,
@@ -326,7 +330,7 @@ export class PlayScreen {
   isPaused = false;
 
   private readonly ctx: AppContext;
-  readonly game: Game;
+  game: Game;
   private cells: HTMLElement[] = [];
   private board: HTMLElement;
   private idBox!: HTMLElement;
@@ -357,6 +361,12 @@ export class PlayScreen {
   lookedAtAgain = false;
   /** Whether this deal is among the unfinished games. */
   private kept: boolean;
+  /** When the stored deal was written that this one last read or wrote. */
+  private seen: number | undefined;
+  /** Closes the panel that speaks of the cards as they lie, while one is open. */
+  private closeRemark: (() => void) | null = null;
+  /** No move is left in what was taken in during a pause: said when the pause ends. */
+  private deadUnsaid = false;
   private pauseNode: HTMLElement | null = null;
   /** Where the keyboard was before the pause. */
   private focusBefore: HTMLElement | null = null;
@@ -367,7 +377,9 @@ export class PlayScreen {
   constructor(ctx: AppContext, game: Game, spent = false) {
     this.ctx = ctx;
     this.game = game;
-    this.kept = loadSaveFor(game.id) !== null;
+    const stored = loadSaveFor(game.id);
+    this.kept = stored !== null;
+    this.seen = stored?.savedAt;
 
     const menuBtn = el('button', { class: 'iconbtn', 'aria-label': 'Menu' });
     menuBtn.append(el('i'), el('i'), el('i'));
@@ -541,13 +553,12 @@ export class PlayScreen {
         return;
       }
       confirmDialog(
-        this.kept || !this.game.untouched
+        this.kept
           ? 'Return to the home screen? This deal will be saved so you can resume it later.'
-          : 'Return to the home screen? You have not played a card yet, so this deal is not kept.',
-        () => {
-          this.save();
-          ctx.goMenu();
-        },
+          : this.game.untouched
+            ? 'Return to the home screen? You have not played a card yet, so this deal is not kept.'
+            : 'Return to the home screen? This deal was won or removed in another window, so it is not kept.',
+        () => ctx.goMenu(),
         'Go home',
       );
     });
@@ -584,10 +595,7 @@ export class PlayScreen {
 
     this.tickId = window.setInterval(() => this.tick(), 1000);
     this.render();
-    if (spent && !this.kept) {
-      this.kept = true;
-      this.save();
-    }
+    if (spent && !this.kept) this.store();
     // A resumed deal may already be finished or stuck.
     if (this.game.dead) this.deadPanel();
   }
@@ -607,7 +615,7 @@ export class PlayScreen {
     this.stopFireworks?.();
     this.stopFireworks = null;
     this.pauseNode?.remove();
-    if (!this.finished) this.save();
+    this.saveTime();
   }
 
   /**
@@ -620,12 +628,9 @@ export class PlayScreen {
    * the screen cannot also give the puzzle back.
    */
   pause(): void {
-    if (this.isPaused || this.game.completed) {
-      this.save();
-      return;
-    }
+    this.saveTime();
+    if (this.isPaused || this.game.completed) return;
     this.isPaused = true;
-    this.save();
     // Put down mid-deal: let the screen behave normally again.
     this.ctx.applyWakeLock();
 
@@ -659,6 +664,51 @@ export class PlayScreen {
     this.pauseNode = null;
     if (this.focusBefore?.isConnected) this.focusBefore.focus({ preventScroll: true });
     this.ctx.applyWakeLock();
+    if (this.deadUnsaid) this.deadPanel();
+  }
+
+  /**
+   * The same deal may be open in another copy of the game and have been played
+   * there. If so, go on from there, as Resume would. Nothing is written here, or
+   * two windows side by side would answer each other for ever.
+   */
+  takeIn(): void {
+    if (this.finished) return;
+    const stored = loadSaveFor(this.game.id);
+    if (stored === null) {
+      // Won or removed there. The cards stay, and are kept again from the next move on.
+      this.kept = false;
+      return;
+    }
+    if (this.kept && stored.savedAt === this.seen) return;
+    this.kept = true;
+    this.seen = stored.savedAt;
+    if (samePosition(stored, this.game.toSave())) {
+      this.game.elapsedMs = Math.max(this.game.elapsedMs, stored.elapsedMs);
+      this.render();
+      return;
+    }
+    this.game = new Game(stored.id, stored.puzzle, stored);
+    this.hinted.clear();
+    this.lastTick = performance.now();
+    this.render();
+    // What an open panel says, or offers to take back, was about the old cards.
+    this.closeRemark?.();
+    this.deadUnsaid = false;
+    if (!this.game.dead || this.closeRemark !== null) return;
+    if (this.isPaused) this.deadUnsaid = true;
+    else this.deadPanel();
+  }
+
+  /** A panel about the cards as they lie. */
+  private remark(...[build, opts]: Parameters<typeof openOverlay>): void {
+    this.closeRemark = openOverlay(build, {
+      ...opts,
+      onClose: () => {
+        this.closeRemark = null;
+        opts?.onClose?.();
+      },
+    });
   }
 
   render(): void {
@@ -1024,12 +1074,11 @@ export class PlayScreen {
     this.game.restart();
     this.finished = false;
     this.lookedAtAgain = false;
-    this.kept = true;
     this.hinted.clear();
     this.lastTick = performance.now();
     this.ctx.applyWakeLock();
     this.render();
-    this.save();
+    this.store();
   }
 
   private doUndo(): void {
@@ -1070,7 +1119,7 @@ export class PlayScreen {
       return;
     }
     this.markHint(step);
-    openOverlay(
+    this.remark(
       (close) => {
         const done = el('button', { class: 'btn primary wide' }, 'Got it');
         done.addEventListener('click', close);
@@ -1094,7 +1143,7 @@ export class PlayScreen {
 
   /** A hint on a lost deal would reason from the wrong card too, so say what is wrong instead. */
   private lostPanel(): void {
-    openOverlay((close) => {
+    this.remark((close) => {
       const undo = el('button', { class: 'btn primary', disabled: !this.game.canUndo() }, 'Undo last move');
       undo.addEventListener('click', () => {
         close();
@@ -1208,18 +1257,32 @@ export class PlayScreen {
    */
   private save(): void {
     if (this.finished || (!this.kept && this.game.untouched)) return;
-    const { history } = this.ctx;
+    this.store();
+  }
+
+  /**
+   * At a pause and on the way out nothing has changed but the time, and nothing
+   * else is written: the cards here may be older than the stored ones.
+   */
+  private saveTime(): void {
+    if (this.finished || !this.kept) return;
+    const now = Date.now();
+    if (saveClock(this.game.toSave(), now)) this.seen = now;
+  }
+
+  private store(): void {
     if (!this.kept) {
       this.kept = true;
-      markStarted(history, this.game.id);
-      saveHistory(history);
+      this.ctx.history = changeHistory((history) => markStarted(history, this.game.id));
     }
-    const removed = saveGame(this.game.toSave());
+    this.seen = Date.now();
+    const removed = saveGame(this.game.toSave(), this.seen);
     if (removed.length === 0) return;
     // It is gone from the list, so it goes back among the deals to choose from,
     // unless it was a won deal being played again.
-    for (const id of removed) if (!history[formatPuzzleId(id)]?.finished) releasePuzzle(history, id);
-    saveHistory(history);
+    this.ctx.history = changeHistory((history) => {
+      for (const id of removed) if (!history[formatPuzzleId(id)]?.finished) releasePuzzle(history, id);
+    });
     toast(
       `Only ${MAX_SAVES} unfinished games are kept. The oldest, ${removed.map(formatPuzzleId).join(', ')}, was removed.`,
       false,
@@ -1233,17 +1296,20 @@ export class PlayScreen {
     this.redoBtn.disabled = true;
     const game = this.game;
     const key = formatPuzzleId(game.id);
-    const previous = this.ctx.history[key]?.bestScore;
-    const firstCompletion = !this.ctx.history[key]?.finished;
+    const before = loadHistory()[key];
+    const previous = before?.bestScore;
+    const firstCompletion = !before?.finished;
     const earned = trophyForTarget(game.target(), game.score);
-    markFinished(this.ctx.history, game.id, game.score, Date.now(), {
-      elapsedMs: game.elapsedMs,
-      flushes: game.flushUnits.size,
-      aids: game.aidCount,
-      trophy: earned,
-    });
-    saveHistory(this.ctx.history);
+    this.ctx.history = changeHistory((history) =>
+      markFinished(history, game.id, game.score, Date.now(), {
+        elapsedMs: game.elapsedMs,
+        flushes: game.flushUnits.size,
+        aids: game.aidCount,
+        trophy: earned,
+      }),
+    );
     clearSaveFor(game.id);
+    this.kept = false;
     const trophy = awardScoreTrophy(game.puzzle.difficulty, earned);
     const reward =
       firstCompletion
@@ -1353,7 +1419,7 @@ export class PlayScreen {
    */
   private doomPanel(): void {
     this.save();
-    openOverlay((close) => {
+    this.remark((close) => {
       const undo = el('button', { class: 'btn primary' }, 'Undo that move');
       undo.addEventListener('click', () => {
         close();
@@ -1420,7 +1486,7 @@ export class PlayScreen {
         el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr 1fr; margin-top: 12px' }, use, on, restart),
       );
     };
-    openOverlay(build, {
+    this.remark(build, {
       onClose: () => {
         if (!settled && this.game.dead) this.deadPanel();
       },
@@ -1428,7 +1494,8 @@ export class PlayScreen {
   }
 
   private deadPanel(): void {
-    openOverlay((close) => {
+    this.deadUnsaid = false;
+    this.remark((close) => {
       const undo = el('button', { class: 'btn primary', disabled: !this.game.canUndo() }, 'Undo last move');
       undo.addEventListener('click', () => {
         close();
