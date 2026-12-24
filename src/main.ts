@@ -402,6 +402,7 @@ class App implements AppContext {
     this.play = screen;
     this.root.append(screen.root);
     this.applyWakeLock();
+    expectSecondTap();
   }
 }
 

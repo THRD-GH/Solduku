@@ -1,6 +1,6 @@
 import { el } from '../kit/dom.ts';
 import { placeByBoard } from './placement.ts';
-import { fromPointer, takePress } from './pointer.ts';
+import { expectSecondTap, fromPointer, takePress } from './pointer.ts';
 
 /**
  * Opens a modal panel. `build` receives a close callback so the content can
@@ -164,6 +164,10 @@ export function openOverlay(
   // second Enter would press something nobody had read yet.
   panel.tabIndex = -1;
   backdrop.append(panel);
+  // One of its own buttons has closed it. A second tap of that finger would press what was behind it.
+  panel.addEventListener('click', () => {
+    if (!panel.isConnected) expectSecondTap();
+  });
   if (dismissable) {
     backdrop.addEventListener('pointerdown', (e) => {
       if (guarded) return;

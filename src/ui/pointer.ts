@@ -59,7 +59,7 @@ const DOUBLE_TAP_MS = 400;
  */
 const CLICK_AFTER_POINTER_MS = 1000;
 
-/** A second tap this soon after the main page has come up, and this near to the first, belongs to the first. */
+/** A second tap this soon after a page has come up or a panel has closed, and this near to the first, belongs to the first. */
 const SECOND_TAP_MS = 400;
 const SECOND_TAP_PX = 48;
 
@@ -89,16 +89,16 @@ window.addEventListener('pointerup', () => {
   lastPointer = performance.now();
 }, early);
 
-/** The press that brought up the main page, for as long as a second tap may follow it. */
+/** The press that brought up the page or closed the panel, for as long as a second tap may follow it. */
 let spent: { x: number; y: number; until: number } | null = null;
 /** Not on the page, so a press dealt with by it has no click anywhere. */
 const nowhere = document.createElement('i');
 
 /**
- * Called when the main page has taken the place of a deal. A finger that taps
- * twice by habit has left the deal with the first tap, and the second would
- * press whatever the main page has in that place. If a key brought the page up,
- * there is no second tap to wait for.
+ * Called when a page has taken the place of another, or a panel has been closed
+ * with one of its own buttons. A finger that taps twice by habit has done that
+ * with the first tap, and the second would press whatever has come up in that
+ * place. If a key did it, there is no second tap to wait for.
  */
 export const expectSecondTap = (): void => {
   const now = performance.now();
