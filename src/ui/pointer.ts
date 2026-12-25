@@ -88,6 +88,10 @@ window.addEventListener('pointerdown', (e) => {
 window.addEventListener('pointerup', () => {
   lastPointer = performance.now();
 }, early);
+// The finger has gone, and what it was on has had its turn.
+for (const gone of ['pointerup', 'pointercancel'] as const) {
+  window.addEventListener(gone, (e) => startedOn.delete(e.pointerId));
+}
 
 /** The press that brought up the page or closed the panel, for as long as a second tap may follow it. */
 let spent: { x: number; y: number; until: number } | null = null;

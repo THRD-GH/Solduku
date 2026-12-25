@@ -1314,6 +1314,11 @@ body {
   color: var(--accent);
 }
 
+/* What the keyboard reaches stops clear of the bar below. */
+.panel:has(> .panel-footer) {
+  scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+
 /* Stays put while the panel body scrolls, so the way out is always on screen. */
 .panel-footer {
   position: sticky;
