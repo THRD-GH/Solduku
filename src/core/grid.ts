@@ -1,5 +1,7 @@
 /** Static geometry of a 9x9 sudoku grid. Everything here is precomputed once. */
 
+import type { HintGeometry } from '../kit/hint.ts';
+
 export const SIZE = 9;
 export const CELLS = 81;
 export const ALL_DIGITS = 0b111111111; // bit 0 => digit 1 ... bit 8 => digit 9
@@ -73,3 +75,17 @@ export const NEIGHBOURS: number[][] = (() => {
   }
   return nb;
 })();
+
+/** The board as the kit's hints want it. Boxes come first, because a number missing from a box is the easiest to see. */
+export const HINT_BOARD: HintGeometry = {
+  units: UNITS,
+  peers: PEERS,
+  overlaps: UNITS.flatMap((one, a) =>
+    UNITS.flatMap((other, b) => {
+      const shared = one.filter((cell) => other.includes(cell));
+      return a !== b && shared.length > 1 ? [{ a, b, shared }] : [];
+    }),
+  ),
+  lines: [[...UNITS.keys()].slice(0, 9), [...UNITS.keys()].slice(9, 18)],
+  order: [...UNITS.keys()].map((n) => (n + 18) % UNITS.length),
+};

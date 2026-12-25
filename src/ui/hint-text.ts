@@ -1,4 +1,5 @@
-import type { Hint, HintStep, HintTechnique } from '../core/hint.ts';
+import type { HintStep, HintTechnique } from '../kit/hint.ts';
+import type { HeldHint } from '../game/state.ts';
 
 export const HINT_NAMES: Record<HintTechnique, string> = {
   'hidden single': 'Hidden single',
@@ -6,7 +7,11 @@ export const HINT_NAMES: Record<HintTechnique, string> = {
   'locked candidates': 'Locked candidates',
   'naked subset': 'Naked pair or triple',
   'hidden subset': 'Hidden pair or triple',
+  'naked quad': 'Naked quad',
+  'hidden quad': 'Hidden quad',
   'x-wing': 'X-wing',
+  swordfish: 'Swordfish',
+  jellyfish: 'Jellyfish',
 };
 
 export const cellName = (cell: number): string => `R${Math.floor(cell / 9) + 1}C${(cell % 9) + 1}`;
@@ -32,18 +37,22 @@ function reason(step: HintStep, isJoker: (cell: number) => boolean): string {
     case 'locked candidates':
       return `In ${unitName(units[0])} the ${digit} can only go in ${unitName(clears[0])}, so no other cell of ${unitName(clears[0])} can take ${one(digit)}.`;
     case 'naked subset':
+    case 'naked quad':
       return `In ${unitName(units[0])}, ${names} can only be ${list(digits, 'or')}, so no other cell of ${unitName(units[0])} can take those numbers.`;
     case 'hidden subset':
+    case 'hidden quad':
       return `In ${unitName(units[0])} the numbers ${list(digits, 'and')} can only go on ${names}, so no other number fits there.`;
-    case 'x-wing': {
-      const both = (pair: number[]): string => `${kind(pair[0])}s ${list(pair.map((unit) => (unit % 9) + 1), 'and')}`;
-      return `In ${both(units)} the ${digit} can only go in ${both(clears)}, so no other cell of those ${kind(clears[0])}s can take ${one(digit)}.`;
+    case 'x-wing':
+    case 'swordfish':
+    case 'jellyfish': {
+      const lines = (some: number[]): string => `${kind(some[0])}s ${list(some.map((unit) => (unit % 9) + 1).sort(), 'and')}`;
+      return `In ${lines(units)} the ${digit} can only go in ${lines(clears)}, so no other cell of those ${kind(clears[0])}s can take ${one(digit)}.`;
     }
   }
 }
 
 /** The number a hint gives, and the way to see it. */
-export function hintText(hint: Hint, isJoker: (cell: number) => boolean): { answer: string; why: string } {
+export function hintText(hint: HeldHint, isJoker: (cell: number) => boolean): { answer: string; why: string } {
   const answer = [`${cellName(hint.cell)} must be ${hint.digit}.`];
   if (!hint.held) answer.push(`You hold no ${hint.digit} yet.`);
   if (hint.steps > 1) answer.push(`It takes ${hint.steps} steps to see that.`);

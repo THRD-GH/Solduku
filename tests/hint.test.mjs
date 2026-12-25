@@ -1,10 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generatePuzzle } from '../src/core/classic.ts';
-import { PEERS, UNITS } from '../src/core/grid.ts';
-import { findHint } from '../src/core/hint.ts';
+import { HINT_BOARD, PEERS, UNITS } from '../src/core/grid.ts';
+import { findHint as findOnBoard } from '../src/kit/hint.ts';
 import { Game } from '../src/game/state.ts';
-import { hintText } from '../src/ui/hint-text.ts';
+import { HINT_NAMES, hintText } from '../src/ui/hint-text.ts';
+
+/** As Game.hint() asks for it. */
+const findHint = (board, taken, first) => {
+  const hint = findOnBoard(board, HINT_BOARD, { taken, first });
+  return hint && { ...hint, held: first.has(hint.digit) };
+};
 
 /** Play every card where the solution has it, until `cards` are down. */
 function playWell(g, cards) {
@@ -59,10 +65,14 @@ function trueOn(board, { technique, units, clears, cells, digits }) {
     case 'locked candidates':
       return places(units[0], digits[0]).length > 0 && within(places(units[0], digits[0]), UNITS[clears[0]]);
     case 'naked subset':
+    case 'naked quad':
       return cells.length === digits.length && cells.every((c) => within(only(c), digits));
     case 'hidden subset':
+    case 'hidden quad':
       return cells.length === digits.length && digits.every((d) => within(places(units[0], d), cells));
     case 'x-wing':
+    case 'swordfish':
+    case 'jellyfish':
       return units.every((unit) => within(places(unit, digits[0]), clears.flatMap((u) => UNITS[u])));
   }
 }
@@ -106,4 +116,17 @@ test('a hint puts a number the player holds first, and says when there is none',
   const first = findHint(board, new Set(), new Set([g.puzzle.solution[board.indexOf(0)]]));
   assert.equal(first.held, true);
   assert.equal(first.digit, g.puzzle.solution[board.indexOf(0)]);
+});
+
+test('every technique a hint can use has a name and words of its own', () => {
+  const say = (technique, units, clears, cells, digits) =>
+    hintText({ cell: 0, digit: 5, steps: 2, held: true, first: { technique, units, clears, cells, digits } }, () => false).why;
+  assert.equal(
+    say('swordfish', [0, 3, 6], [16, 10, 13], [1, 4, 28, 34, 55, 58], [5]),
+    'Step 1: In rows 1, 4 and 7 the 5 can only go in columns 2, 5 and 8, so no other cell of those columns can take a 5.',
+  );
+  assert.match(say('jellyfish', [9, 11, 13, 15], [0, 2, 4, 6], [0, 18, 2, 20, 4, 22, 6, 24], [8]), /^Step 1: In columns 1, 3, 5 and 7 the 8 .* rows 1, 3, 5 and 7, .* take an 8\.$/);
+  assert.match(say('naked quad', [0], [0], [0, 1, 2, 3], [1, 2, 3, 4]), /R1C1, R1C2, R1C3 and R1C4 can only be 1, 2, 3 or 4/);
+  assert.match(say('hidden quad', [18], [], [0, 1, 9, 10], [1, 2, 3, 4]), /In box 1 the numbers 1, 2, 3 and 4 can only go on/);
+  assert.deepEqual(Object.keys(HINT_NAMES).length, 10);
 });

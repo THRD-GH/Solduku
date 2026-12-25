@@ -1,6 +1,7 @@
 import {
   ALL_DIGITS,
   CELLS,
+  HINT_BOARD,
   PEERS,
   UNITS,
   bit,
@@ -14,8 +15,8 @@ import { CLASSIC_CONS, LEVEL_CONFIG } from '../core/classic.ts';
 import { FLUSH_MIN_CARDS, POINTS, QUEST_BONUS, RISK_BONUS, dealTarget } from '../core/scoring.ts';
 import type { DealTarget } from '../core/scoring.ts';
 import { propagatedCandidates } from '../core/solver.ts';
-import { findHint } from '../core/hint.ts';
-import type { Hint } from '../core/hint.ts';
+import { findHint } from '../kit/hint.ts';
+import type { Hint } from '../kit/hint.ts';
 import { isJoker, JOKER_SUIT } from '../core/types.ts';
 import type { Card, Puzzle, PuzzleId } from '../core/types.ts';
 import type { SavedGame } from './storage.ts';
@@ -67,6 +68,9 @@ export interface FlushProspect {
   /** Unit bonus plus the full flush payout if it completes pure. */
   potential: number;
 }
+
+/** A hint, and whether the player has a card for it. */
+export type HeldHint = Hint & { held: boolean };
 
 /** One user action, kept so undo can put everything back — including scoring
  *  it triggered. Saved with the game, so putting a deal down does not cost
@@ -491,19 +495,17 @@ export class Game {
    * On a lost deal it can be wrong, since it reasons from the wrong card as well:
    * look at `lost` first.
    */
-  hint(): Hint | null {
+  hint(): HeldHint | null {
     if (this.completed) return null;
     const cells = Array.from({ length: CELLS }, (_, i) => i);
     const jokers = cells.filter((i) => {
       const card = this.placed[i];
       return card !== null && isJoker(card);
     });
-    const held = this.availableCards().filter((card) => !isJoker(card));
-    return findHint(
-      cells.map((i) => this.digitAt(i)),
-      new Set(jokers),
-      new Set(held.map((card) => card.digit)),
-    );
+    const held = new Set(this.availableCards().flatMap((card) => (isJoker(card) ? [] : [card.digit])));
+    const board = cells.map((i) => this.digitAt(i));
+    const hint = findHint(board, HINT_BOARD, { taken: new Set(jokers), first: held });
+    return hint && { ...hint, held: held.has(hint.digit) };
   }
 
   /**
