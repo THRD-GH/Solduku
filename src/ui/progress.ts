@@ -13,10 +13,10 @@ import type { AppContext } from './app-context.ts';
 
 const ACHIEVEMENTS: { id: string; label: string; hint: string }[] = [
   { id: 'first-deal', label: 'First Deal', hint: 'Win your first deal.' },
-  { id: 'flush-finder', label: 'Flush Finder', hint: 'Complete any flush.' },
-  { id: 'risk-taker', label: 'Risk Taker', hint: 'Close a unit from a full hand.' },
-  { id: 'quest-chaser', label: 'Quest Chaser', hint: 'Finish the deal’s flush quest.' },
-  { id: 'last-laugh', label: 'Last Laugh', hint: 'Win after the extra-joker rescue.' },
+  { id: 'flush-finder', label: 'Flush Finder', hint: 'Win a new deal with at least one flush.' },
+  { id: 'risk-taker', label: 'Risk Taker', hint: 'Win a new deal and complete a row, column or box from a full hand.' },
+  { id: 'quest-chaser', label: 'Quest Chaser', hint: 'Win a new deal and finish its flush quest.' },
+  { id: 'last-laugh', label: 'Last Laugh', hint: 'Win a new deal after the extra-joker rescue.' },
   { id: 'clean-streak-3', label: 'Clean Streak', hint: 'Win three new deals in a row without Joker aid, banked jokers or bonus slots.' },
 ];
 
@@ -140,7 +140,7 @@ export function openProgress(ctx: AppContext): void {
       el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr' }, ...challenges().map(challengeButton)),
       el('h3', {}, 'High scores'), el('p', { class: 'summary' }, 'Tap a high-score deal to replay it.'), highScores,
       el('h3', {}, 'Score trophies & collections'), mastery,
-      el('h3', {}, 'Achievements'), badges,
+      el('h3', {}, 'Achievements'), el('p', { class: 'summary' }, 'Only the first win of a deal counts.'), badges,
       el('div', { class: 'panel-footer' }, closeButton),
     );
   });
