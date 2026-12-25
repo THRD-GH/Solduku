@@ -45,7 +45,7 @@ export function openHelp(ctx: AppContext): void {
         'Free cells park one card each, like FreeCell. The joker is the jester card, and it is fully wild: it can be played onto any empty cell and counts as whatever digit and suit the cell needs. Draw jokers from their own pile below the free cells.',
       ),
       el('p', {}, 'Tap the draw pile beside your hand whenever you want to refill its open slots.'),
-      el('p', {}, 'Hint names the next sudoku technique and highlights its focus without playing a card. Pause stops the clock and keeps the current deal ready until you continue.'),
+      el('p', {}, 'Hint gives you a cell and its number, for a card you hold whenever it can, and says how to see it. It plays nothing for you. Pause stops the clock and keeps the current deal ready until you continue.'),
       el('h3', {}, 'Scoring'),
       el(
         'ul',

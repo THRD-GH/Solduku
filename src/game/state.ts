@@ -14,8 +14,8 @@ import { CLASSIC_CONS, LEVEL_CONFIG } from '../core/classic.ts';
 import { FLUSH_MIN_CARDS, POINTS, QUEST_BONUS, RISK_BONUS, dealTarget } from '../core/scoring.ts';
 import type { DealTarget } from '../core/scoring.ts';
 import { propagatedCandidates } from '../core/solver.ts';
-import { nextStep } from '../core/techniques.ts';
-import type { Step } from '../core/techniques.ts';
+import { findHint } from '../core/hint.ts';
+import type { Hint } from '../core/hint.ts';
 import { isJoker, JOKER_SUIT } from '../core/types.ts';
 import type { Card, Puzzle, PuzzleId } from '../core/types.ts';
 import type { SavedGame } from './storage.ts';
@@ -474,16 +474,6 @@ export class Game {
     return roles;
   }
 
-  /** Candidates for every cell, given only what is on the board. */
-  private candidatesNow(): Uint16Array {
-    const cand = new Uint16Array(CELLS).fill(ALL_DIGITS);
-    for (let i = 0; i < CELLS; i++) {
-      const digit = this.digitAt(i);
-      if (digit !== 0) cand[i] = bit(digit);
-    }
-    return cand;
-  }
-
   /**
    * Lost for certain. The givens have one solution, so a single wrong card is
    * enough; the search behind `completable` finds that too, but may run out of
@@ -497,36 +487,23 @@ export class Game {
   }
 
   /**
-   * The next sudoku step available on the current board. On a lost deal it can
-   * be wrong, since it reasons from the wrong card as well: look at `lost` first.
-   *
-   * The technique stack treats a naked single as bookkeeping rather than a
-   * step worth naming, which is right when a hint is competing with cage
-   * arithmetic — but here it meant the easiest levels, the ones solvable by
-   * singles alone, could never produce a hint at all. Hint answered with a
-   * toast saying it had nothing, on exactly the deals where a player is most
-   * likely to ask. So when nothing further up the stack fires, fall back to
-   * naming the plainest step there is.
+   * A number the board settles, one the player has a card for if there is any.
+   * On a lost deal it can be wrong, since it reasons from the wrong card as well:
+   * look at `lost` first.
    */
-  hintStep(): Step | null {
+  hint(): Hint | null {
     if (this.completed) return null;
-    const step = nextStep(this.candidatesNow(), CLASSIC_CONS);
-    if (step !== null) return step;
-
-    // Strike each placed digit from its peers and look for a cell with one
-    // candidate left — the same reasoning, just spelled out.
-    const cand = this.candidatesNow();
-    for (let i = 0; i < CELLS; i++) {
-      const digit = this.digitAt(i);
-      if (digit === 0) continue;
-      for (const peer of PEERS[i]) if (this.digitAt(peer) === 0) cand[peer] &= ~bit(digit);
-    }
-    for (let i = 0; i < CELLS; i++) {
-      if (this.digitAt(i) !== 0 || popcount(cand[i]) !== 1) continue;
-      const digit = maskToDigit(cand[i]);
-      return { technique: 'naked single', difficulty: 1, cells: [i], solved: { cell: i, digit } };
-    }
-    return null;
+    const cells = Array.from({ length: CELLS }, (_, i) => i);
+    const jokers = cells.filter((i) => {
+      const card = this.placed[i];
+      return card !== null && isJoker(card);
+    });
+    const held = this.availableCards().filter((card) => !isJoker(card));
+    return findHint(
+      cells.map((i) => this.digitAt(i)),
+      new Set(jokers),
+      new Set(held.map((card) => card.digit)),
+    );
   }
 
   /**

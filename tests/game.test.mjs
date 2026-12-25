@@ -103,8 +103,8 @@ test('every aid setting actually adds jokers on every level', () => {
 test('a hint is available on the opening board of every level', () => {
   for (const level of LEVELS) {
     for (const number of [1, 2, 3]) {
-      const step = deal(level, number).hintStep();
-      assert.ok(step, `no hint on the opening board of ${level}-${number}`);
+      const hint = deal(level, number).hint();
+      assert.ok(hint, `no hint on the opening board of ${level}-${number}`);
     }
   }
 });

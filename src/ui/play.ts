@@ -42,7 +42,7 @@ import { clearToast, confirmDialog, openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
 import { openMainMenu } from './menu.ts';
 import type { AppContext } from './app-context.ts';
-import type { Step } from '../core/techniques.ts';
+import { HINT_NAMES, hintText } from './hint-text.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -279,24 +279,6 @@ const ACHIEVEMENT_NAMES: Record<string, string> = {
   'clean-streak-3': 'Clean Streak',
 };
 
-const HINT_NAMES: Record<string, string> = {
-  'naked single': 'Naked single',
-  'hidden single': 'Hidden single',
-  'locked candidates': 'Locked candidates',
-  'naked subset': 'Naked pair or triple',
-  'hidden subset': 'Hidden pair or triple',
-  'x-wing': 'X-wing',
-};
-
-const HINT_REASONS: Record<string, string> = {
-  'naked single': 'Every other number is already used in that cell’s row, column or box, so only one is left for it.',
-  'hidden single': 'Only one cell in its row, column or box can take that number.',
-  'locked candidates': 'A candidate is confined to one box-line intersection, so it can be removed from the rest of that line.',
-  'naked subset': 'A small group of cells has claimed the same small set of candidates, ruling them out elsewhere in the unit.',
-  'hidden subset': 'A small group of digits can only occupy the same small group of cells.',
-  'x-wing': 'A digit is restricted to matching two-row and two-column positions, ruling it out from the other cells in those columns.',
-};
-
 /**
  * The digit a key stands for, 0 being the joker's, or null. Read from the key's
  * place on the keyboard, since with Shift held `key` is a sign, and which sign
@@ -322,8 +304,6 @@ function cellLabel(game: Game, cell: number, role: number): string {
         : `${card.digit} of ${SUIT_NAMES[card.suit]}`;
   return `row ${rowOf(cell) + 1}, column ${colOf(cell) + 1}, ${content}`;
 }
-
-const cellName = (cell: number): string => `R${Math.floor(cell / 9) + 1}C${(cell % 9) + 1}`;
 
 export class PlayScreen {
   readonly root: HTMLElement;
@@ -1120,26 +1100,31 @@ export class PlayScreen {
       this.lostPanel();
       return;
     }
-    const step = this.game.hintStep();
-    if (step === null) {
-      toast('No named technique is available here. Use card positions and the safe-move preview to explore.');
+    const hint = this.game.hint();
+    if (hint === null) {
+      const { highlightLegal, showSafeMoves } = this.ctx.settings;
+      toast(
+        highlightLegal && showSafeMoves
+          ? 'No named technique settles a cell here. Pick a card: the green cells are safe for it.'
+          : 'No named technique settles a cell here. "Preview safe moves" in Settings shows where a card is safe.',
+        false,
+        5000,
+      );
       return;
     }
-    this.markHint(step);
+    this.markHint([hint.cell, ...hint.first.cells]);
+    const { answer, why } = hintText(hint, (cell) => this.game.cardAt(cell) !== null);
     this.remark(
       (close) => {
         const done = el('button', { class: 'btn primary wide' }, 'Got it');
         done.addEventListener('click', close);
-        const focus = step.solved
-          ? `${cellName(step.solved.cell)} must be ${step.solved.digit}.`
-          : `Focus on ${step.cells.slice(0, 4).map(cellName).join(', ')}${step.cells.length > 4 ? '...' : ''}.`;
         return el(
           'div',
           { class: 'panel hint-panel' },
           el('p', { class: 'intro-kicker' }, 'SUDOKU HINT'),
-          el('h2', {}, HINT_NAMES[step.technique] ?? step.technique),
-          el('p', { class: 'summary' }, focus),
-          el('p', {}, HINT_REASONS[step.technique] ?? 'This step narrows the cells that can take the next number.'),
+          el('h2', {}, HINT_NAMES[hint.first.technique]),
+          el('p', { class: 'summary' }, answer),
+          el('p', {}, why),
           el('p', { class: 'intro-note' }, 'The cells stay marked until your next move.'),
           done,
         );
@@ -1175,8 +1160,8 @@ export class PlayScreen {
   /** The cells of the last hint, marked until the board changes. */
   private hinted = new Set<number>();
 
-  private markHint(step: Step): void {
-    this.hinted = new Set(step.solved ? [...step.cells, step.solved.cell] : step.cells);
+  private markHint(cells: number[]): void {
+    this.hinted = new Set(cells);
     for (const cell of this.hinted) this.cells[cell]?.classList.add('hinted');
   }
 
