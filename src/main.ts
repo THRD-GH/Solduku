@@ -2,7 +2,7 @@ import './kit/updates.css';
 import './style.css';
 import type { Level, PuzzleId } from './core/types.ts';
 import { formatPuzzleId } from './core/types.ts';
-import { getPuzzle, prefetch } from './game/generate.ts';
+import { callOff, getPuzzle, prepare } from './game/generate.ts';
 import { deckWithJokers, JOKER_AID_EXTRA, LEVEL_CONFIG } from './core/classic.ts';
 import { registerServiceWorker } from './kit/updates.ts';
 import { clearPayloadFromHash, moveHouse, payloadInHash, unpackGames } from './game/transfer.ts';
@@ -25,7 +25,9 @@ import {
 } from './game/storage.ts';
 import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
 import { themeAttribute } from './game/storage.ts';
-import { clear, el, setThemeColour } from './kit/dom.ts';
+import { clear, el } from './kit/dom.ts';
+import { showTheme, start } from './kit/page.ts';
+import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import { openIntro } from './ui/intro.ts';
@@ -210,11 +212,13 @@ class App implements AppContext {
   }
 
   applyTheme(): void {
-    document.documentElement.dataset.theme = themeAttribute(this.settings.theme, this.settings.palette);
+    const theme = themeAttribute(this.settings.theme, this.settings.palette);
+    // On the page first, because the colour is read from it.
+    document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.cardBack = this.settings.cardBack;
     document.documentElement.dataset.beside = this.settings.landscapeSide;
     document.documentElement.dataset.deck = this.settings.deckSide;
-    setThemeColour(chromeColour());
+    showTheme(theme, chromeColour());
   }
 
   /** Only worth holding while a deal is open. */
@@ -303,6 +307,16 @@ class App implements AppContext {
     openScoring(this.play?.game ?? null);
   }
 
+  /** The deal made in advance, to be the next one dealt from its level. */
+  private nextUp: PuzzleId | null = null;
+
+  /** Choose the one after this, and make it while this one is being played. */
+  private prepareNext(id: PuzzleId): void {
+    const pool = unplayedNumbers(this.history, id.level).filter((n) => n !== id.number);
+    this.nextUp = pool.length === 0 ? null : { level: id.level, number: pool[Math.floor(Math.random() * pool.length)] };
+    if (this.nextUp !== null) void prepare(this.nextUp);
+  }
+
   playRandom(level: Level): void {
     this.history = loadHistory();
     const pool = unplayedNumbers(this.history, level);
@@ -310,8 +324,9 @@ class App implements AppContext {
       toast('Every deal in this level has been played');
       return;
     }
-    const number = pool[Math.floor(Math.random() * pool.length)];
-    this.playPuzzle({ level, number });
+    // It may have been played since, by its number or in another copy of the game.
+    const ready = this.nextUp?.level === level && pool.includes(this.nextUp.number) ? this.nextUp : null;
+    this.playPuzzle(ready ?? { level, number: pool[Math.floor(Math.random() * pool.length)] });
   }
 
   /** Which deal is being waited for. One that nobody waits for any more is not opened. */
@@ -345,6 +360,7 @@ class App implements AppContext {
       {
         onClose: () => {
           this.ticket += 1;
+          callOff();
         },
       },
     );
@@ -353,6 +369,7 @@ class App implements AppContext {
       .then((puzzle) => {
         if (mine !== this.ticket) return;
         close();
+        if (puzzle === null) return;
         // Begun in another copy of the game while this one was making it.
         const begun = loadSaveFor(id);
         if (begun) {
@@ -375,8 +392,7 @@ class App implements AppContext {
           jokerCount: LEVEL_CONFIG[id.level].jokers + aidJokers + spend,
         };
         this.startGame(new Game(id, adjusted), spend > 0);
-        const pool = unplayedNumbers(this.history, id.level).filter((n) => n !== id.number);
-        if (pool.length > 0) prefetch({ level: id.level, number: pool[0] });
+        this.prepareNext(id);
       })
       .catch((err: unknown) => {
         if (mine !== this.ticket) return;
@@ -433,7 +449,9 @@ async function boot(root: HTMLElement): Promise<void> {
   // addresses without the new one sending people back to itself.
   if (await moveHouse({ from: OLD_HOST, to: NEW_HOME, carry: exportBackup })) return;
 
-  new App(root);
+  whenNotStored((words) => toast(words, false, 6000));
+  askToKeep();
+  start(() => new App(root));
 
   if (damaged) {
     toast(damaged);
