@@ -45,7 +45,7 @@ const fresh = () => {
 /** A deal that looks enough like a real one for the save code. */
 const save = (number, savedAt, extra = {}) => ({
   id: { level: 1, number },
-  puzzle: { givens: new Array(81).fill(0), solution: new Array(81).fill(1), deck: [], jokerCount: 0 },
+  puzzle: { difficulty: 1, givens: new Array(81).fill(0), solution: new Array(81).fill(1), deck: [], jokerCount: 0 },
   placed: new Array(81).fill(null),
   hand: [],
   free: [],
@@ -164,7 +164,18 @@ test('a backup from another game is refused', () => {
   fresh();
   assert.throws(() => mergeBackup({ ...backupOf(), app: 'kakuro' }), /not a Solduku backup/);
   assert.throws(() => mergeBackup(null), /not a Solduku backup/);
-  assert.throws(() => mergeBackup(backupOf({}, [{ id: { level: 1, number: 1 } }])), /damaged/);
+  assert.throws(() => mergeBackup({ ...backupOf(), saves: undefined }), /damaged/);
+});
+
+test('one damaged deal is left out, and the rest comes in', () => {
+  const [good, bad] = [save(1, 1000), save(2, 2000)];
+  const broken = [{ id: bad.id }, null, { ...bad, hand: undefined }, { ...bad, placed: [] }, { ...bad, id: { level: 9, number: 1 } }, { ...bad, puzzle: {} }];
+  for (const saves of broken.map((one) => [good, one])) {
+    fresh();
+    assert.equal(mergeBackup(backupOf({}, saves)).saves, 1);
+    assert.deepEqual(storage.importBackup(backupOf({}, saves)), { history: 0, saves: 1, damaged: 1 });
+    assert.ok(loadSaveFor(good.id));
+  }
 });
 
 test('what is exported here is what merges there', async () => {

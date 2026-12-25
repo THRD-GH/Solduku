@@ -1,5 +1,8 @@
+import { LEVELS } from '../core/classic.ts';
+import { CELLS } from '../core/grid.ts';
 import type { Card, Level, Puzzle, PuzzleId } from '../core/types.ts';
 import { formatPuzzleId } from '../core/types.ts';
+import { read, write } from '../kit/stored.ts';
 import type { TrophyTier } from '../core/scoring.ts';
 import type { Move } from './state.ts';
 
@@ -121,7 +124,7 @@ export const DEFAULT_SETTINGS: Settings = {
 export interface PuzzleRecord {
   /** Won at least once. */
   finished: boolean;
-  /** Playable again even though it has been started. */
+  /** Begun and thrown away, so that it can be dealt again. Means nothing on a won deal. */
   released: boolean;
   /** When it was first opened, so unfinished deals can be listed newest first. */
   startedAt?: number;
@@ -167,27 +170,6 @@ export interface SavedGame {
   /** When it was last written, so the newest can be resumed. */
   savedAt?: number;
 }
-
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
-  } catch {
-    return fallback;
-  }
-}
-
-/** False if it could not be written. */
-function write(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    // Private browsing or a full quota — the game still plays, it just forgets.
-    return false;
-  }
-}
-
 
 /**
  * Settings as stored, with whatever they lack filled in. Those saved before the
@@ -393,17 +375,6 @@ export function loadSaveFor(id: PuzzleId): SavedGame | null {
   return read<SavedGame | null>(saveKeyFor(id), null);
 }
 
-/** The most recently played deal, for the menu's Resume button. */
-export function latestSave(): SavedGame | null {
-  let best: SavedGame | null = null;
-  for (const key of saveKeys()) {
-    const saved = read<SavedGame | null>(key, null);
-    if (saved === null) continue;
-    if (best === null || (saved.savedAt ?? 0) > (best.savedAt ?? 0)) best = saved;
-  }
-  return best;
-}
-
 /** Every parked deal, newest first, for the resume picker on the home screen. */
 export function allSaves(): SavedGame[] {
   return saveKeys()
@@ -422,6 +393,9 @@ export interface TotalStats {
   fewestAids: number | null;
 }
 
+/** Begun, thrown away and never won: as good as not played. */
+const isRemoved = (rec: PuzzleRecord): boolean => rec.released && !rec.finished;
+
 /** Lifetime records, calculated from the best result for each deal. */
 export function totalStats(history: History): TotalStats {
   let played = 0;
@@ -433,6 +407,7 @@ export function totalStats(history: History): TotalStats {
   let mostFlushes: number | null = null;
   let fewestAids: number | null = null;
   for (const rec of Object.values(history)) {
+    if (isRemoved(rec)) continue;
     played++;
     if (rec.finished) finished++;
     if (rec.bestScore !== undefined) {
@@ -480,23 +455,45 @@ export function exportBackup(): Backup {
   };
 }
 
-/** Replace local progress with a validated backup. */
-export function importBackup(raw: unknown): { history: number; saves: number } {
-  if (typeof raw !== 'object' || raw === null) throw new Error('That is not a Solduku backup');
-  const backup = raw as Partial<Backup>;
-  if (backup.app !== 'solduku' || backup.version !== 1 || typeof backup.history !== 'object' || backup.history === null || !Array.isArray(backup.saves)) {
-    throw new Error('That is not a Solduku backup');
+/** Whether a stored deal has everything that is needed to open it. */
+function isWhole(save: SavedGame | null | undefined): save is SavedGame {
+  if (!save?.id || !save.puzzle) return false;
+  const { id, puzzle, placed, hand, free, scoredUnits = [], flushUnits = [] } = save;
+  return (
+    parsePuzzleId(formatPuzzleId(id)) !== null &&
+    LEVELS.includes(puzzle.difficulty) &&
+    [puzzle.givens, puzzle.solution, placed].every((cells) => Array.isArray(cells) && cells.length === CELLS) &&
+    [puzzle.deck, hand, free, scoredUnits, flushUnits].every((list) => Array.isArray(list)) &&
+    [save.deckPos, save.score, save.elapsedMs].every((n) => Number.isFinite(n))
+  );
+}
+
+/** What a backup holds. Damaged deals are left out and counted, so that one of them does not cost the rest. */
+function openedBackup(raw: unknown): { backup: Partial<Backup> & Pick<Backup, 'history'>; whole: SavedGame[]; damaged: number } {
+  const backup = raw as Partial<Backup> | null;
+  if (backup?.app !== 'solduku') throw new Error('That is not a Solduku backup.');
+  const { version, history, saves } = backup;
+  if (version !== 1 || typeof history !== 'object' || history === null || !Array.isArray(saves)) {
+    throw new Error('That backup is damaged.');
   }
-  if (!backup.saves.every((save) => save && typeof save === 'object' && 'id' in save && 'puzzle' in save)) {
-    throw new Error('That backup contains a damaged saved deal');
-  }
+  const whole = saves.filter(isWhole);
+  return { backup: { ...backup, history }, whole, damaged: saves.length - whole.length };
+}
+
+/** Replace local progress with a backup. */
+export function importBackup(raw: unknown): { history: number; saves: number; damaged: number } {
+  const { backup, whole, damaged } = openedBackup(raw);
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.settings, complete(backup.settings ?? {}));
   write(KEY.history, backup.history);
   write(KEY.rewards, { ...loadRewards(), ...(backup.rewards ?? {}) });
-  for (const save of backup.saves.slice(0, MAX_SAVES)) write(saveKeyFor(save.id), save);
-  return { history: Object.keys(backup.history).length, saves: Math.min(backup.saves.length, MAX_SAVES) };
+  const kept = whole
+    .sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
+    .slice(0, MAX_SAVES)
+    .filter((save) => write(saveKeyFor(save.id), save));
+  return { history: Object.keys(backup.history).length, saves: kept.length, damaged };
 }
+
 /** Keep whichever of two optional numbers is set, and better by `pick`. */
 function better(
   mine: number | undefined,
@@ -550,14 +547,7 @@ function mergeRecord(mine: PuzzleRecord | undefined, theirs: PuzzleRecord): Puzz
  * nothing, because the better of a value and itself is itself.
  */
 export function mergeBackup(raw: unknown): { history: number; saves: number } {
-  if (typeof raw !== 'object' || raw === null) throw new Error('That is not a Solduku backup');
-  const backup = raw as Partial<Backup>;
-  if (backup.app !== 'solduku' || backup.version !== 1 || typeof backup.history !== 'object' || backup.history === null || !Array.isArray(backup.saves)) {
-    throw new Error('That is not a Solduku backup');
-  }
-  if (!backup.saves.every((save) => save && typeof save === 'object' && 'id' in save && 'puzzle' in save)) {
-    throw new Error('That backup contains a damaged saved deal');
-  }
+  const { backup, whole } = openedBackup(raw);
 
   const history = loadHistory();
   let touched = 0;
@@ -607,7 +597,7 @@ export function mergeBackup(raw: unknown): { history: number; saves: number } {
   let newest = seenUpTo;
 
   let saves = 0;
-  for (const save of backup.saves) {
+  for (const save of whole) {
     const here = loadSaveFor(save.id);
     const hers = here?.savedAt ?? 0;
     const theirs = save.savedAt ?? 0;
@@ -682,16 +672,19 @@ export function saveClock(game: SavedGame, now = Date.now()): boolean {
 
 export const clearSaveFor = (id: PuzzleId): void => localStorage.removeItem(saveKeyFor(id));
 
-/** True if the deal has been started and not released for replay. */
+/** True if the deal has been won, or begun and not thrown away since. */
 export function isLocked(history: History, id: PuzzleId): boolean {
   const rec = history[formatPuzzleId(id)];
-  return rec !== undefined && !rec.released;
+  return rec !== undefined && (rec.finished || !rec.released);
 }
 
+/** The deals to choose a new one from. One with a stored game is not new, whatever its record says. */
 export function unplayedNumbers(history: History, level: Level, poolSize = POOL_SIZE): number[] {
+  const begun = new Set(saveKeys());
   const out: number[] = [];
-  for (let n = 1; n <= poolSize; n++) {
-    if (!isLocked(history, { level, number: n })) out.push(n);
+  for (let number = 1; number <= poolSize; number++) {
+    const id = { level, number };
+    if (!isLocked(history, id) && !begun.has(saveKeyFor(id))) out.push(number);
   }
   return out;
 }
@@ -729,7 +722,7 @@ export function levelStats(history: History, level: Level, poolSize = POOL_SIZE)
   let best: number | null = null;
   for (let n = 1; n <= poolSize; n++) {
     const rec = history[formatPuzzleId({ level, number: n })];
-    if (!rec) continue;
+    if (!rec || isRemoved(rec)) continue;
     played++;
     if (rec.finished) finished++;
     if (rec.bestScore !== undefined && (best === null || rec.bestScore > best)) {
@@ -809,21 +802,11 @@ export function markFinished(
   return history;
 }
 
+/** An unfinished deal has been thrown away. It goes back among the ones to choose from, unless it was won before. */
 export function releasePuzzle(history: History, id: PuzzleId): History {
   const key = formatPuzzleId(id);
-  if (history[key]) history[key] = { ...history[key], released: true };
+  if (history[key] && !history[key].finished) history[key] = { ...history[key], released: true };
   return history;
-}
-
-/**
- * A link to one deal. Deals are fully determined by level and number, so the
- * id is the whole payload — no grid needs encoding.
- */
-export function puzzleLink(id: PuzzleId): string {
-  const url = new URL(window.location.href);
-  url.search = `?p=${formatPuzzleId(id)}`;
-  url.hash = '';
-  return url.toString();
 }
 
 /** The deal named in ?p=, if the address bar carries one. */

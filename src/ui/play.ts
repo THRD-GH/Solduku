@@ -1278,10 +1278,8 @@ export class PlayScreen {
     if (removed === null) return;
     this.seen = now;
     if (removed.length === 0) return;
-    // It is gone from the list, so it goes back among the deals to choose from,
-    // unless it was a won deal being played again.
     this.ctx.history = changeHistory((history) => {
-      for (const id of removed) if (!history[formatPuzzleId(id)]?.finished) releasePuzzle(history, id);
+      for (const id of removed) releasePuzzle(history, id);
     });
     toast(
       `Only ${MAX_SAVES} unfinished games are kept. The oldest, ${removed.map(formatPuzzleId).join(', ')}, was removed.`,

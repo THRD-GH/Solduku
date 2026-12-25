@@ -1,6 +1,7 @@
 import { exportBackup, importBackup, jokerBank, PALETTES, saveSettings, unlockedCardBacks } from '../game/storage.ts';
 import type { CardBack, JokerAid, Palette, Side, Theme } from '../game/storage.ts';
 import { el, many } from '../kit/dom.ts';
+import { openBackup, saveFile } from '../kit/stored.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -139,11 +140,7 @@ export function openSettings(ctx: AppContext): void {
 
     const exportData = el('button', { class: 'btn', type: 'button' }, 'Export data');
     exportData.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = el('a', { href: url, download: 'solduku-backup.json' });
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveFile('solduku-backup.json', exportBackup());
       toast('Backup downloaded');
     });
 
@@ -153,15 +150,16 @@ export function openSettings(ctx: AppContext): void {
       const chosen = file.files?.[0];
       file.value = '';
       if (!chosen) return;
-      void chosen
-        .text()
-        .then((text) => {
-          const restored = importBackup(JSON.parse(text) as unknown);
+      openBackup(chosen, 'solduku', 'Solduku', importBackup).then(
+        ({ history, saves, damaged }) => {
           close();
           ctx.reload();
-          toast(`Restored ${many(restored.history, 'deal')} and ${many(restored.saves, 'saved game')}`);
-        })
-        .catch((err: unknown) => toast(err instanceof Error ? err.message : 'Could not read that backup'));
+          const restored = `Restored ${many(history, 'deal')} and ${many(saves, 'saved game')}.`;
+          if (damaged === 0) toast(restored);
+          else toast(`${restored} ${many(damaged, 'saved game')} ${damaged === 1 ? 'was' : 'were'} damaged and left out.`, false, 6000);
+        },
+        (error: Error) => toast(error.message, false, 5000),
+      );
     });
     const importData = el('button', { class: 'btn', type: 'button' }, 'Import data');
     importData.addEventListener('click', () =>

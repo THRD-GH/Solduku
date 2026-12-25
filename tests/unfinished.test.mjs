@@ -4,7 +4,7 @@ import { kept } from './stub-storage.mjs';
 import { generatePuzzle } from '../src/core/classic.ts';
 import { Game } from '../src/game/state.ts';
 
-const { allSaves, loadSaveFor, MAX_SAVES, saveGame } = await import('../src/game/storage.ts');
+const { allSaves, levelStats, loadSaveFor, markFinished, markStarted, MAX_SAVES, releasePuzzle, saveGame, totalStats, unplayedNumbers } = await import('../src/game/storage.ts');
 
 test('one unfinished game too many removes the oldest, and says which', () => {
   kept.clear();
@@ -36,4 +36,23 @@ test('a deal is untouched until something is done in it', () => {
     assert.ok(change(g), name);
     assert.equal(g.untouched, false, name);
   }
+});
+
+test('a deal thrown away can be dealt again and counts as not played, unless it was won before', () => {
+  kept.clear();
+  const [won, begun] = [{ level: 1, number: 1 }, { level: 1, number: 2 }];
+  const history = markStarted(markFinished({}, won, 400, 1), begun, 2);
+  for (const id of [won, begun]) releasePuzzle(history, id);
+  // A record from before won deals were spared.
+  history['1-3'] = { finished: true, released: true, bestScore: 300 };
+  assert.deepEqual(unplayedNumbers(history, 1).slice(0, 2), [2, 4]);
+  assert.equal(totalStats(history).played, 2);
+  assert.equal(levelStats(history, 1).played, 2);
+  assert.equal(history['1-1'].bestScore, 400);
+});
+
+test('a deal with a stored game is never dealt as a new one', () => {
+  kept.clear();
+  saveGame(new Game({ level: 1, number: 2 }, generatePuzzle(1, 2)).toSave());
+  assert.deepEqual(unplayedNumbers({}, 1).slice(0, 2), [1, 3]);
 });
