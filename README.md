@@ -13,21 +13,22 @@ and storage model.
 ## Rules
 
 - **Placement** — a card may go on any empty cell where its digit does not
-  repeat in the row, column or box. You are not reconstructing the hidden
-  solution, only staying legal; the tension is that legal-but-wrong placements
-  can wedge the deal.
+  repeat in the row, column or box. The grid has one solution, and the deck holds
+  exactly its numbers, so a card that is legal but wrong loses the deal.
 - **Hand and free cells** — tap the draw pile to fill open hand slots; free
   cells park awkward cards, FreeCell-style.
 - **Joker pile** — each level has its own visible joker pile. Jokers are
   fully wild and are drawn into an open hand slot when you choose.
 - **Scoring** — +1 per card placed, +10 per completed row/column/box, and
   +12 per played card when a completed unit is a flush (every card you played
-  into it shares one suit, three cards minimum, jokers wild).
-- **Dead deal** — nothing in the hand or free cells can be placed and there is
-  nowhere to stash. Undo or restart.
+  into it shares one suit, three cards minimum, jokers wild). A card from a full
+  hand that completes a unit gets +5 more, and the first flush in the deal's quest
+  suit +25.
+- **Dead deal** — nothing in the hand or free cells can be placed and nothing more
+  can be drawn. Undo or restart.
 - **Safe-move preview** — optional: when a card is selected, green destinations keep a
   winning continuation; red destinations are legal but cannot finish with the
-  remaining cards. Turn it off in Settings to play blind.
+  remaining cards. Off until it is turned on in Settings.
 - **Joker aid** — optional Assist and Generous settings raise the joker count
   in the separate pile for new deals while keeping the number deck intact.
 - **Joker bank** — the first win of a deal earns one single-use joker. Banked
@@ -78,6 +79,11 @@ a restart keeps bank tokens already spent, that every trophy band is reachable
 and none is free, that aids are counted from all three sources, and — the one
 that has caught the most — that a deal played straight to its solution is never
 declared unwinnable, jokers included.
+
+What all the DanDoku games promise about a deal that is left, won or open twice is
+tried in a real browser, after a build, with
+`node ../dandoku-kit/tests/play.ts dist`. On GitHub, `.github/workflows/test.yml`
+runs both after every push.
 
 No runtime dependencies; the UI is hand-built DOM. Generation runs on a web
 worker with a localStorage cache, and the built site is an offline-capable PWA.
