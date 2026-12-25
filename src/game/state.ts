@@ -63,7 +63,7 @@ export interface FlushProspect {
   open: number;
   /** The suit it is committed to, or -1 when only jokers are down. */
   suit: number;
-  /** Whether one suit can still take every card in the unit. */
+  /** Whether the cards still to come can finish it in one suit. */
   alive: boolean;
   /** Unit bonus plus the full flush payout if it completes pure. */
   potential: number;
@@ -150,7 +150,9 @@ export class Game {
       this.initialJokers = restore.initialJokers ?? (puzzle.jokerCount === undefined ? 0 : puzzle.jokerCount);
       this.jokerPile = restore.jokerPile ?? this.initialJokers;
       this.questComplete = restore.questComplete ?? false;
-      this.riskBonuses = restore.riskBonuses ?? 0;
+      // Undo used to take five off instead of one, so a stored count can be too low.
+      const counted = (restore.moves ?? []).filter((move) => (move.riskBonus ?? 0) > 0).length;
+      this.riskBonuses = Math.max(restore.riskBonuses ?? 0, counted);
       this.usedBankedAid = restore.usedBankedAid ?? false;
       this.rescuedWithJoker = restore.rescuedWithJoker ?? false;
       this.bankedJokers = restore.bankedJokers ?? 0;
@@ -204,14 +206,13 @@ export class Game {
   }
 
   /**
-   * What this grid is worth on a standard deal.
+   * The target for this grid on a standard deal.
    *
    * Deliberately counted against the level's own joker allowance rather than
    * the pile actually in play. Aids and earned jokers would otherwise raise
    * the bar in step with the help, so spending them bought nothing — and the
-   * score could never pass what the grid was calculated to be worth. Held to
-   * the standard deal, the extra jokers are what they should be: headroom,
-   * and the only ordinary route past 100%.
+   * score could hardly pass the target. Held to
+   * the standard deal, the extra jokers are what they should be: headroom.
    */
   private targetCache: DealTarget | null = null;
 
@@ -306,6 +307,22 @@ export class Game {
     if (zone.kind === 'hand') this.hand.splice(zone.index, 0, card);
     else this.free[zone.index] = card;
     return { safe, doomed };
+  }
+
+  /**
+   * Whether the cards still to come can fill these cells in this suit, with
+   * jokers for the ones that are missing. Which number a cell takes is settled
+   * by the givens. On a lost deal it no longer is, so there it is not held
+   * against the flush.
+   */
+  private canFillInSuit(cells: number[], suit: number): boolean {
+    if (this.lost) return true;
+    const cards = [...this.availableCards(), ...this.puzzle.deck.slice(this.deckPos)];
+    const wild = this.jokerPile + cards.filter(isJoker).length;
+    const missing = cells.filter(
+      (cell) => !cards.some((card) => card.digit === this.puzzle.solution[cell] && card.suit === suit),
+    );
+    return missing.length <= wild;
   }
 
   /** Digit cards and wilds still to come: hand, free cells and deck. */
@@ -842,6 +859,11 @@ export class Game {
     return move !== undefined && this.canUndoMove(move);
   }
 
+  /** Whether there is a move to take back at all, possible or not. */
+  get hasMoves(): boolean {
+    return this.history.length > 0;
+  }
+
   canRedo(): boolean {
     return this.redoStack.length > 0;
   }
@@ -856,7 +878,7 @@ export class Game {
     for (let u = 0; u < UNITS.length; u++) {
       if (this.scoredUnits.has(u)) continue;
       let played = 0;
-      let open = 0;
+      const open: number[] = [];
       let suit = -1;
       let alive = true;
       for (const c of UNITS[u]) {
@@ -867,17 +889,18 @@ export class Game {
           if (suit === -1) suit = card.suit;
           else if (card.suit !== suit) alive = false;
         } else if (this.puzzle.givens[c] === 0) {
-          open++;
+          open.push(c);
         }
       }
       if (played === 0) continue;
-      const finalCards = played + open;
+      const finalCards = played + open.length;
+      const suits = suit === -1 ? [0, 1, 2, 3] : [suit];
       out.push({
         unit: u,
         played,
-        open,
+        open: open.length,
         suit,
-        alive: alive && finalCards >= 3,
+        alive: alive && finalCards >= FLUSH_MIN_CARDS && suits.some((one) => this.canFillInSuit(open, one)),
         potential: POINTS.unit + POINTS.flushPerCard * finalCards,
       });
     }
@@ -945,7 +968,7 @@ export class Game {
     else this.free[move.from.index] = move.card;
 
     this.score -= move.scoreDelta;
-    this.riskBonuses -= move.riskBonus ?? 0;
+    if ((move.riskBonus ?? 0) > 0) this.riskBonuses--;
     if ((move.questBonus ?? 0) > 0) this.questComplete = false;
     for (const u of move.unitsScored) this.scoredUnits.delete(u);
     for (const u of move.flushUnits) this.flushUnits.delete(u);
@@ -1004,7 +1027,7 @@ export class Game {
     this.score += move.scoreDelta;
     for (const u of move.unitsScored) this.scoredUnits.add(u);
     for (const u of move.flushUnits) this.flushUnits.add(u);
-    this.riskBonuses += move.riskBonus ?? 0;
+    if ((move.riskBonus ?? 0) > 0) this.riskBonuses++;
     if ((move.questBonus ?? 0) > 0) this.questComplete = true;
     this.history.push(move);
 

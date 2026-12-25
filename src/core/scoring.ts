@@ -17,9 +17,8 @@ export const RISK_BONUS = 5;
  * 0 unranked, 1–4 the four graded bands, 5 the Superstar.
  *
  * The Superstar is not a band and is not advertised: it is what happens when a
- * deal is played past the score the grid was calculated to be worth. A
- * standard deal cannot quite get there — it takes bonus play the target does
- * not count, or the extra jokers a player has earned and chosen to spend.
+ * deal is played past its target. That takes a better choice of flushes than the
+ * target's, bonus play it does not count, or extra jokers.
  */
 export type TrophyTier = 0 | 1 | 2 | 3 | 4 | 5;
 export type EarnedTrophyTier = 1 | 2 | 3 | 4;
@@ -66,7 +65,7 @@ export interface TargetFlush {
 export interface DealTarget {
   /** One point per card played; every open cell takes exactly one. */
   cards: number;
-  /** Ten points per row, column and box. */
+  /** Ten points per row, column and box with an open cell. One that is full from the start never pays. */
   units: number;
   flush: number;
   quest: number;
@@ -89,7 +88,6 @@ export function trophyBands(target: DealTarget): Record<EarnedTrophyTier, number
 
 /** The trophy a score has earned on the deal it was scored in. */
 export function trophyForTarget(target: DealTarget, score: number): TrophyTier {
-  // Past everything the grid was calculated to be worth.
   if (score > target.total) return SUPERSTAR_TIER;
   const bands = trophyBands(target);
   if (score >= bands[4]) return 4;
@@ -100,7 +98,8 @@ export function trophyForTarget(target: DealTarget, score: number): TrophyTier {
 }
 
 /**
- * The best score this deal can actually be played to.
+ * A score this deal can be played to, and a very good one. Not the best there is:
+ * the flushes are taken in one order, and another choice of them can pay more.
  *
  * The givens have exactly one solution, so every open cell's *digit* is
  * already decided before a card is dealt — the only freedom is which card of
@@ -115,9 +114,8 @@ export function trophyForTarget(target: DealTarget, score: number): TrophyTier {
  * consistent and playable together: the target is a score a perfect run can
  * really reach, not a ceiling stitched together from incompatible bests.
  *
- * Risk bonuses are deliberately left out — they depend on when a player draws
- * rather than on the deal — so a very good run can finish slightly above the
- * target.
+ * Risk bonuses are deliberately left out, because they depend on when a player
+ * draws rather than on the deal.
  */
 export function dealTarget(puzzle: Puzzle, jokers: number, questSuit: number): DealTarget {
   const isOpen = (cell: number): boolean => puzzle.givens[cell] === 0;
@@ -208,6 +206,6 @@ export function dealTarget(puzzle: Puzzle, jokers: number, questSuit: number): D
 
   const flush = flushed.reduce((total, f) => total + POINTS.flushPerCard * f.cards, 0);
   const quest = flushed.some((f) => f.suit === questSuit) ? QUEST_BONUS : 0;
-  const units = UNITS.length * POINTS.unit;
+  const units = UNITS.filter((unit) => unit.some(isOpen)).length * POINTS.unit;
   return { cards, units, flush, quest, total: cards + units + flush + quest, flushed };
 }

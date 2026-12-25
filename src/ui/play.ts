@@ -814,13 +814,6 @@ export class PlayScreen {
       banked === 0
         ? 'No banked jokers'
         : game.canDrawBankedJoker()
-          ? `Draw one banked joker · ${banked} available`
-          : 'Hand full';
-    this.bankPile.disabled = banked === 0 || !game.canDrawBankedJoker();
-    this.bankPile.title =
-      banked === 0
-        ? 'No banked jokers'
-        : game.canDrawBankedJoker()
           ? `Add one earned joker to the joker pile · ${banked} available`
           : 'Deal complete';
     const freeSlots = freeSlotBank();
@@ -892,11 +885,10 @@ export class PlayScreen {
       el('span', {
         class: `scorebar-mark deal-target${score >= target ? ' passed' : ''}`,
         style: `left:${place(target).toFixed(2)}%`,
-        title: `A standard deal of this grid is worth ${target}`,
+        title: `Target for this deal: ${target}`,
       }),
     );
-    // The Superstar is never posted in advance — it only appears once the
-    // score has gone past what the grid was calculated to be worth.
+    // The Superstar is never posted in advance: it only appears once the score has passed the target.
     if (tier === SUPERSTAR_TIER) {
       this.scoreMarks.append(
         el(
@@ -904,7 +896,7 @@ export class PlayScreen {
           {
             class: 'scorebar-mark tier-5 passed superstar',
             style: `left:${place(target).toFixed(2)}%`,
-            title: `Superstar: past the ${target} this grid was worth`,
+            title: `Superstar: past the target of ${target}`,
           },
           trophyIcon(),
         ),
@@ -950,18 +942,18 @@ export class PlayScreen {
     const next = ahead[0];
     this.scoreCaption.textContent =
       tier === SUPERSTAR_TIER
-        ? `Superstar · ${score - target} past what this grid was worth`
+        ? `Superstar · ${score - target} past the target of ${target}`
         : (next === undefined
             ? `${TROPHY_NAMES[tier]} · every mark on this deal passed`
             : `${tier === 0 ? 'Unranked' : TROPHY_NAMES[tier]} · ${next.value - score} to ${next.name}`) +
-          ` · deal worth ${target}`;
+          ` · target ${target}`;
 
     const bar = this.scoreTrack.firstElementChild;
     bar?.setAttribute('aria-valuemax', String(max));
     bar?.setAttribute('aria-valuenow', String(score));
     bar?.setAttribute(
       'aria-valuetext',
-      `${score} of a possible ${target}. ${next === undefined ? 'All marks passed.' : `${next.value - score} to ${next.name}.`}`,
+      `${score}, with a target of ${target}. ${next === undefined ? 'All marks passed.' : `${next.value - score} to ${next.name}.`}`,
     );
   }
 
@@ -1072,7 +1064,11 @@ export class PlayScreen {
     // A win is on record, so its last card stays where it is.
     if (this.finished) return;
     if (!this.game.undo()) {
-      toast('That move cannot be taken back. The card drawn to replace it has been played.');
+      toast(
+        this.game.hasMoves
+          ? 'That move cannot be taken back. The card drawn to replace it has been played.'
+          : 'There is no move to take back.',
+      );
       this.render();
       return;
     }

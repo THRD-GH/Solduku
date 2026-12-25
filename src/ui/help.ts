@@ -42,7 +42,7 @@ export function openHelp(ctx: AppContext): void {
       el(
         'p',
         {},
-        'Free cells park one card each, like FreeCell. The joker is the jester card, and it is fully wild: it can be played onto any empty cell and counts as whatever digit and suit the cell needs. Draw jokers from their own pile below the free cells.',
+        'Free cells park one card each, like FreeCell. The joker is the jester card, and it is fully wild: it can be played onto any empty cell and counts as whatever digit and suit the cell needs. Draw jokers from their own pile beside the free cells.',
       ),
       el('p', {}, 'Tap the draw pile beside your hand whenever you want to refill its open slots.'),
       el('p', {}, 'Hint gives you a cell and its number, for a card you hold whenever it can, and says how to see it. It plays nothing for you. Pause stops the clock and keeps the current deal ready until you continue.'),
@@ -63,7 +63,7 @@ export function openHelp(ctx: AppContext): void {
       el(
         'p',
         {},
-        'Tap the score bar above the board for the full table, tips on scoring better, and which flushes are still alive on the board.',
+        'Tap the score bar for the full table, tips on scoring better, and which flushes are still alive on the board.',
       ),
       el('h3', {}, 'Winning and losing'),
       el(

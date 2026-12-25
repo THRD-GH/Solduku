@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generatePuzzle, LEVEL_CONFIG, LEVELS } from '../src/core/classic.ts';
 import { dealTarget, trophyBands, trophyForTarget, SUPERSTAR_TIER } from '../src/core/scoring.ts';
+import { UNITS } from '../src/core/grid.ts';
 import { Game } from '../src/game/state.ts';
 
 const targetOf = (level, number) => {
@@ -41,4 +42,50 @@ test('the target ignores aid jokers, so help is headroom rather than a higher ba
 
   plain.addBankedJokerToPile();
   assert.equal(plain.target().total, aided.target().total, 'a mid-deal joker moved the target');
+});
+
+test('a row, column or box that is full from the start is not in the target, because it never pays', () => {
+  // Two of them in 1-1, none in 3-2.
+  assert.equal(targetOf(1, 1).units, 250);
+  assert.equal(targetOf(3, 2).units, 270);
+});
+
+/** Play each card where the solution has it, until this says stop. */
+const playUntil = (g, stop) => {
+  while (!g.completed && !stop(g)) {
+    if (g.hand.length < g.handSize) g.draw();
+    const [card] = g.hand;
+    g.place({ kind: 'hand', index: 0 }, g.puzzle.solution.findIndex((d, i) => d === card.digit && !g.isGiven(i) && g.cardAt(i) === null));
+  }
+};
+
+test('a full-hand bonus taken back counts as one less, and a low count in an old save is put right', () => {
+  const id = { level: 1, number: 2 };
+  const g = new Game(id, generatePuzzle(1, 2));
+  playUntil(g, () => g.riskBonuses === 1);
+  assert.equal(g.riskBonuses, 1);
+  assert.ok(g.undo());
+  assert.equal(g.riskBonuses, 0);
+  assert.ok(g.redo());
+  assert.equal(g.riskBonuses, 1);
+  assert.equal(new Game(id, g.puzzle, { ...g.toSave(), riskBonuses: -4 }).riskBonuses, 1);
+});
+
+test('a flush is alive only while the cards left can finish it', () => {
+  const id = { level: 3, number: 2 };
+  const g = new Game(id, generatePuzzle(3, 2));
+  playUntil(g, () => g.deckLeft < 15);
+  const without = g.flushProspects().filter((p) => p.alive);
+  // The same board with nothing but jokers to come: every flush is within reach again.
+  g.jokerPile += 81;
+  const withJokers = g.flushProspects().filter((p) => p.alive);
+  assert.ok(without.length < withJokers.length, `${without.length} of ${withJokers.length}`);
+  g.jokerPile -= 81;
+  for (const { unit, suit } of without) {
+    if (suit === -1) continue;
+    const cards = [...g.hand, ...g.puzzle.deck.slice(g.deckPos)];
+    const open = UNITS[unit].filter((c) => !g.isGiven(c) && g.cardAt(c) === null);
+    const missing = open.filter((c) => !cards.some((card) => card.digit === g.puzzle.solution[c] && card.suit === suit));
+    assert.ok(missing.length <= g.jokerPile, `unit ${unit}`);
+  }
 });

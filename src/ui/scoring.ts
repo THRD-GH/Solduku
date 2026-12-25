@@ -1,3 +1,4 @@
+import { UNITS } from '../core/grid.ts';
 import { SUIT_GLYPHS } from '../core/types.ts';
 import { QUEST_BONUS, RISK_BONUS } from '../core/scoring.ts';
 import { POINTS } from '../game/state.ts';
@@ -19,37 +20,40 @@ export function openScoring(game: Game | null): void {
 
     const parts: (HTMLElement | string)[] = [el('h2', {}, 'Scoring')];
 
-    /*
-     * What the bar at the top of the board is measuring against. The figure is
-     * not a guess: the givens have one solution, so every cell's digit is
-     * settled before a card is dealt and the only question is which flushes
-     * the suits allow.
-     */
+    // What the score bar is measured against.
     if (game !== null) {
       const target = game.target();
+      const units = target.units / POINTS.unit;
+      const full = UNITS.length - units;
       const flushes = target.flushed
         .map((f) => `${unitName(f.unit)} in ${SUIT_GLYPHS[f.suit]}`)
         .join(', ');
       parts.push(
-        el('p', { class: 'summary' }, `This deal is worth ${target.total} played perfectly:`),
+        el('p', { class: 'summary' }, `The target for this deal is ${target.total}:`),
         el(
           'ul',
           {},
           el('li', {}, `${target.cards} for the cards: one point for every open cell.`),
-          el('li', {}, `${target.units} for the 27 rows, columns and boxes.`),
+          el(
+            'li',
+            {},
+            full === 0
+              ? `${target.units} for the ${units} rows, columns and boxes.`
+              : `${target.units} for ${units} rows, columns and boxes. The other ${full === 1 ? 'one is' : `${full} are`} full from the start.`,
+          ),
           el(
             'li',
             {},
             target.flush === 0
               ? 'No flush is possible with the suits this deal holds.'
-              : `${target.flush} for the ${target.flushed.length} flush${target.flushed.length === 1 ? '' : 'es'} the suits allow: ${flushes}.`,
+              : `${target.flush} for ${target.flushed.length === 1 ? 'this flush' : `these ${target.flushed.length} flushes`}: ${flushes}.`,
           ),
           target.quest === 0 ? '' : el('li', {}, `${target.quest} for the flush quest.`),
         ),
         el(
           'p',
           { class: 'intro-note' },
-          'Full-hand bonuses are not counted here. They depend on when you draw, so a very good run finishes a little above the target.',
+          'A very good run can pass it: another choice of flushes may pay more, and full-hand bonuses come on top.',
         ),
         el('h3', {}, 'The rules'),
       );
@@ -115,7 +119,9 @@ export function openScoring(game: Game | null): void {
           { class: 'summary' },
           game.questComplete
             ? `Flush quest complete: ${SUIT_GLYPHS[game.questSuit]} +${QUEST_BONUS} banked.`
-            : `Flush quest: complete any ${SUIT_GLYPHS[game.questSuit]} flush for +${QUEST_BONUS}.`,
+            : game.completed
+              ? `The flush quest was a ${SUIT_GLYPHS[game.questSuit]} flush. This time there was none.`
+              : `Flush quest: complete any ${SUIT_GLYPHS[game.questSuit]} flush for +${QUEST_BONUS}.`,
         ),
       );
       parts.push(el('h3', {}, 'On this board'));
@@ -137,7 +143,9 @@ export function openScoring(game: Game | null): void {
         }
         parts.push(ledger);
       }
-      if (prospects.length === 0) {
+      if (game.completed) {
+        if (completed.length === 0) parts.push(el('p', { class: 'summary' }, 'No flushes this time.'));
+      } else if (prospects.length === 0) {
         parts.push(el('p', { class: 'summary' }, 'No cards played into open units yet.'));
       } else {
         const list = el('div', { class: 'prospects' });

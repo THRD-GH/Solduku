@@ -45,7 +45,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
       'div',
       { class: 'hero' },
       el('h1', {}, 'Choose ', el('span', {}, 'Level')),
-      el('p', {}, 'Tap a level to deal · # to choose a deal number'),
+      el('p', {}, 'Tap Deal to start · # to choose a number'),
     ),
   );
 
