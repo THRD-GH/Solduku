@@ -7,6 +7,9 @@ import { deckWithJokers, JOKER_AID_EXTRA, LEVEL_CONFIG } from './core/classic.ts
 import { registerServiceWorker } from './kit/updates.ts';
 import { clearPayloadFromHash, moveHouse, payloadInHash, unpackGames } from './game/transfer.ts';
 import { keepScreenAwake } from './kit/wakelock.ts';
+import { backWith } from './kit/back.ts';
+import { onOverlayClose, openOverlay, overlaysOpen, toast } from './kit/panels.ts';
+import { screenChanged } from './kit/taps.ts';
 import { Game } from './game/state.ts';
 import {
   clearPuzzleLink,
@@ -32,10 +35,8 @@ import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import { openIntro } from './ui/intro.ts';
 import { openScoring } from './ui/scoring.ts';
-import { closeTopOverlay, onOverlayClose, onOverlayOpen, openOverlay, overlaysOpen, toast } from './ui/overlay.ts';
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
-import { expectSecondTap } from './ui/pointer.ts';
 import { paintThemeToggles } from './ui/theme-toggle.ts';
 import { openProgress } from './ui/progress.ts';
 import type { AppContext } from './ui/app-context.ts';
@@ -67,7 +68,12 @@ class App implements AppContext {
     this.root = root;
     this.applyTheme();
 
-    this.guardBackButton();
+    // A little later, because another panel or a deal may be about to take its place.
+    onOverlayClose(() =>
+      queueMicrotask(() => {
+        if (this.menuStale) this.refreshMenu();
+      }),
+    );
     // An open panel has the keyboard to itself.
     document.addEventListener('keydown', (e) => {
       if (overlaysOpen() === 0) this.play?.handleKey(e);
@@ -109,94 +115,20 @@ class App implements AppContext {
 
   /** Draw a main page left open again if the other copy has won, begun or removed a deal. */
   private refreshMenu(): void {
-    if (menuMark() === this.drawnFrom) return;
+    this.menuStale = false;
+    if (!this.onMenu || menuMark() === this.drawnFrom) return;
     if (overlaysOpen() > 0) this.menuStale = true;
     else this.goMenu();
   }
 
-  /**
-   * Installed as a PWA there is no browser chrome, so the phone's back gesture
-   * is the only back there is — and by default it leaves the app entirely,
-   * mid-deal. One history entry is kept while anything other than the bare menu
-   * is on screen, and going back spends it: the top panel closes, or the menu
-   * comes back. Only from the bare menu does back leave.
-   *
-   * "While", not "since": the entry is let go the moment it stops being wanted,
-   * however that happened. A panel closed by its own button used to leave the
-   * entry standing, and the press that should have left the app was spent
-   * redrawing the menu over itself.
-   */
-  private guarded = false;
-
-  /**
-   * A back() this app asked for itself, to spend the entry it was holding. The
-   * popstate it causes is not somebody pressing back, and must not be read as
-   * one.
-   */
-  private spending = false;
-
-  /** The bare menu wants no entry; a deal does, and so does any panel. */
+  /** On the main page, and not in a deal. */
   private onMenu = false;
 
-  private guardBackButton(): void {
-    onOverlayOpen(() => this.armBack());
-    onOverlayClose(() => this.syncGuard());
-    window.addEventListener('popstate', () => {
-      // Our own doing, and already acted on before it was asked for.
-      if (this.spending) {
-        this.spending = false;
-        return;
-      }
-      if (closeTopOverlay()) {
-        // The panel took the press. Whether another entry is wanted for what is
-        // underneath depends on what that is, and the close hook has just asked.
-        this.guarded = false;
-        return;
-      }
-      if (!this.guarded) return;
-      // The press spent the entry, and the menu wants none.
-      this.guarded = false;
-      this.goMenu();
-    });
-  }
-
-  private armBack(): void {
-    if (this.guarded) return;
-    // Whatever became of the last back() we asked for, this is a fresh entry
-    // and the next popstate belongs to whoever presses back.
-    this.spending = false;
-    history.pushState({ sd: 'back' }, '');
-    this.guarded = true;
-  }
-
-  private guardWanted(): boolean {
-    return !this.onMenu || overlaysOpen() > 0;
-  }
-
-  /**
-   * Match the entry we hold to the screen, once the dust has settled.
-   *
-   * Deferred by a microtask because closing a panel is so often the first half
-   * of going somewhere: the win panel closes and then deals the next one.
-   * Judged at the moment of the close, that would spend the entry and at once
-   * push another, and since back() only takes effect on the next turn of the
-   * loop, it would land on the entry just pushed and quietly take it away.
-   */
-  private syncQueued = false;
-  private syncGuard(): void {
-    if (this.syncQueued) return;
-    this.syncQueued = true;
-    queueMicrotask(() => {
-      this.syncQueued = false;
-      if (this.menuStale && this.onMenu && overlaysOpen() === 0) this.goMenu();
-      if (this.guardWanted()) this.armBack();
-      else if (this.guarded) {
-        this.guarded = false;
-        this.spending = true;
-        history.back();
-      }
-    });
-  }
+  /** The Back button closes the top panel, then leaves the deal, and only from the main page leaves the game. */
+  private settleBack = backWith({
+    pages: () => (this.onMenu ? 0 : 1),
+    leave: () => this.goMenu(),
+  });
 
   /**
    * The one way the theme changes, from the button on the bar or from Settings,
@@ -264,11 +196,7 @@ class App implements AppContext {
     this.root.append(node);
   }
 
-  /**
-   * The menu is put up here and now, whoever asked for it, and the history entry
-   * is settled afterwards. Waiting for a popstate to do it made the button only
-   * as reliable as the back() underneath it.
-   */
+  /** The menu is put up here and now, whoever asked for it, and the browser's history follows. */
   goMenu(): void {
     this.ticket += 1;
     const redrawn = this.onMenu;
@@ -280,8 +208,8 @@ class App implements AppContext {
     this.drawnFrom = menuMark();
     this.menuStale = false;
     this.mount(buildMenu(this));
-    this.syncGuard();
-    if (!redrawn) expectSecondTap();
+    this.settleBack();
+    if (!redrawn) screenChanged();
   }
 
   openHelp(): void {
@@ -358,7 +286,7 @@ class App implements AppContext {
         );
       },
       {
-        onClose: () => {
+        onClosed: () => {
           this.ticket += 1;
           callOff();
         },
@@ -413,12 +341,12 @@ class App implements AppContext {
 
   private show(screen: PlayScreen): void {
     this.onMenu = false;
-    this.armBack();
+    this.settleBack();
     clear(this.root);
     this.play = screen;
     this.root.append(screen.root);
     this.applyWakeLock();
-    expectSecondTap();
+    screenChanged();
   }
 }
 
@@ -449,7 +377,7 @@ async function boot(root: HTMLElement): Promise<void> {
   // addresses without the new one sending people back to itself.
   if (await moveHouse({ from: OLD_HOST, to: NEW_HOME, carry: exportBackup })) return;
 
-  whenNotStored((words) => toast(words, false, 6000));
+  whenNotStored((words) => toast(words, 6000));
   askToKeep();
   start(() => new App(root));
 

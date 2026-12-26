@@ -1,6 +1,6 @@
 import { QUEST_BONUS, RISK_BONUS } from '../core/scoring.ts';
 import { el } from '../kit/dom.ts';
-import { openOverlay } from './overlay.ts';
+import { openOverlay } from '../kit/panels.ts';
 import type { AppContext } from './app-context.ts';
 
 /** The rules, short enough to read mid-deal. */

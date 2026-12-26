@@ -5,8 +5,8 @@ import { POOL_SIZE, allSaves, freeSlotBank, jokerBank, levelHighScores, levelSta
 import { buildStamp, el } from '../kit/dom.ts';
 import { beltMark, trophyIcon } from './glyphs.ts';
 import { clear } from '../kit/dom.ts';
-import { openOverlay, toast } from './overlay.ts';
-import { bindTap } from './pointer.ts';
+import { openOverlay, toast } from '../kit/panels.ts';
+import { bindTap } from '../kit/taps.ts';
 import type { AppContext } from './app-context.ts';
 import { helpIcon, settingsIcon, statsIcon } from './icons.ts';
 import { themeToggle } from './theme-toggle.ts';

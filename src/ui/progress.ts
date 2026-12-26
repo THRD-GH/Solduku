@@ -8,7 +8,7 @@ import { SUPERSTAR_TIER } from '../core/scoring.ts';
 import { trophyIcon } from './glyphs.ts';
 import type { History } from '../game/storage.ts';
 import { el, formatTime } from '../kit/dom.ts';
-import { openOverlay } from './overlay.ts';
+import { openOverlay } from '../kit/panels.ts';
 import type { AppContext } from './app-context.ts';
 
 const ACHIEVEMENTS: { id: string; label: string; hint: string }[] = [

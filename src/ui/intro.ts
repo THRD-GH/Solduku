@@ -1,5 +1,5 @@
 import { el } from '../kit/dom.ts';
-import { openOverlay } from './overlay.ts';
+import { openOverlay } from '../kit/panels.ts';
 
 /** The short first-run guide. Detailed rules remain in Help. */
 export function openIntro(onDone: () => void): void {

@@ -38,8 +38,10 @@ import { SUPERSTAR_TIER, trophyBands, trophyForTarget } from '../core/scoring.ts
 import { beltMark, trophyIcon } from './glyphs.ts';
 import { buildStamp, el, formatTime } from '../kit/dom.ts';
 import { fireworks } from '../kit/fireworks.ts';
-import { clearToast, confirmDialog, openOverlay, toast } from './overlay.ts';
-import { bindTap } from './pointer.ts';
+import { clearToast, confirmDialog, openOverlay, toast } from '../kit/panels.ts';
+import type { PanelOptions } from '../kit/panels.ts';
+import { bindTap } from '../kit/taps.ts';
+import { openByBoard } from './overlay.ts';
 import { openMainMenu } from './menu.ts';
 import type { AppContext } from './app-context.ts';
 import { HINT_NAMES, hintText } from './hint-text.ts';
@@ -688,14 +690,16 @@ export class PlayScreen {
   }
 
   /** A panel about the cards as they lie. */
-  private remark(...[build, opts]: Parameters<typeof openOverlay>): void {
-    this.closeRemark = openOverlay(build, {
-      ...opts,
-      onClose: () => {
+  private remark(build: (close: () => void) => HTMLElement, opts: PanelOptions & { keepClear?: readonly Element[] } = {}): void {
+    const { keepClear, onClosed, ...rest } = opts;
+    const all = {
+      ...rest,
+      onClosed: () => {
         this.closeRemark = null;
-        opts?.onClose?.();
+        onClosed?.();
       },
-    });
+    };
+    this.closeRemark = keepClear ? openByBoard(build, { ...all, board: this.board, keepClear }) : openOverlay(build, all);
   }
 
   render(): void {
@@ -1103,7 +1107,6 @@ export class PlayScreen {
         highlightLegal && showSafeMoves
           ? 'No named technique settles a cell here. Pick a card: the green cells are safe for it.'
           : 'No named technique settles a cell here. "Preview safe moves" in Settings shows where a card is safe.',
-        false,
         5000,
       );
       return;
@@ -1125,7 +1128,7 @@ export class PlayScreen {
           done,
         );
       },
-      { board: this.board, keepClear: [...this.hinted].map((cell) => this.cells[cell]) },
+      { keepClear: [...this.hinted].map((cell) => this.cells[cell]) },
     );
   }
 
@@ -1231,7 +1234,7 @@ export class PlayScreen {
       if (result.riskBonus > 0) scoreEvents.push(`FULL HAND BONUS +${result.riskBonus}`);
       if (result.questBonus > 0) scoreEvents.push(`FLUSH QUEST +${result.questBonus}`);
       scoreEvents.push(`TOTAL +${result.gained}`);
-      toast(scoreEvents.join(' · '), result.units.some((u) => u.flush) || result.riskBonus > 0 || result.questBonus > 0);
+      toast(scoreEvents.join(' · '), 2200, result.units.some((u) => u.flush) || result.riskBonus > 0 || result.questBonus > 0 ? 'bonus' : '');
     }
 
     this.save();
@@ -1279,7 +1282,6 @@ export class PlayScreen {
     });
     toast(
       `Only ${MAX_SAVES} unfinished games are kept. The oldest, ${removed.map(formatPuzzleId).join(', ')}, was removed.`,
-      false,
       6000,
     );
   }
@@ -1320,7 +1322,7 @@ export class PlayScreen {
 
     const isBest = previous === undefined || game.score > previous;
     let panel: HTMLElement | null = null;
-    openOverlay(
+    openByBoard(
       (close) => {
         const next = el('button', { class: 'btn primary' }, 'Next deal');
         next.addEventListener('click', () => {
@@ -1389,10 +1391,10 @@ export class PlayScreen {
         return panel;
       },
       {
-        dismissable: true,
         board: this.board,
         clear: true,
-        onClose: () => {
+        readFirst: true,
+        onClosed: () => {
           this.stopFireworks?.();
           this.stopFireworks = null;
         },
@@ -1443,7 +1445,7 @@ export class PlayScreen {
           restart,
         ),
       );
-    });
+    }, { readFirst: true });
   }
 
   /** The completion solver found that one earned joker repairs this position. */
@@ -1481,7 +1483,8 @@ export class PlayScreen {
       );
     };
     this.remark(build, {
-      onClose: () => {
+      readFirst: true,
+      onClosed: () => {
         if (!settled && this.game.dead) this.deadPanel();
       },
     });
@@ -1518,7 +1521,7 @@ export class PlayScreen {
         ),
         el('div', { class: 'actions', style: 'margin-top: 12px' }, undo, restart, menu),
       );
-    });
+    }, { readFirst: true });
   }
 
   private tick(): void {

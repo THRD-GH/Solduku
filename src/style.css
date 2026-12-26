@@ -1218,13 +1218,6 @@ body {
   z-index: 50;
 }
 
-/* Just opened, and still ignoring the tail of the gesture that opened it — see
-   TAP_GUARD_MS. The backdrop keeps taking pointer events, so nothing falls
-   through to the game underneath; only the panel's own controls are inert. */
-.overlay.guarded > * {
-  pointer-events: none;
-}
-
 /* A panel read against the board: a won deal is worth studying, and a hint
    points at cells. placement.ts puts it where it covers least, and the shade
    lets the board through. A tap anywhere outside the panel returns to it. */

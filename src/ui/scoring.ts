@@ -4,7 +4,7 @@ import { QUEST_BONUS, RISK_BONUS } from '../core/scoring.ts';
 import { POINTS } from '../game/state.ts';
 import type { Game } from '../game/state.ts';
 import { el } from '../kit/dom.ts';
-import { openOverlay } from './overlay.ts';
+import { openOverlay } from '../kit/panels.ts';
 
 const unitName = (unit: number): string =>
   unit < 9 ? `Row ${unit + 1}` : unit < 18 ? `Column ${unit - 8}` : `Box ${unit - 17}`;

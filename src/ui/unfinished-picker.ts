@@ -3,7 +3,7 @@ import { formatPuzzleId } from '../core/types.ts';
 import { allSaves, changeHistory, clearSaveFor, releasePuzzle } from '../game/storage.ts';
 import type { SavedGame } from '../game/storage.ts';
 import { el, formatTime, many } from '../kit/dom.ts';
-import { confirmDialog, openOverlay } from './overlay.ts';
+import { confirmDialog, openOverlay } from '../kit/panels.ts';
 import type { AppContext } from './app-context.ts';
 
 /** What goes, and what stays. */

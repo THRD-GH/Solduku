@@ -2,7 +2,7 @@ import { exportBackup, importBackup, jokerBank, PALETTES, saveSettings, unlocked
 import type { CardBack, JokerAid, Palette, Side, Theme } from '../game/storage.ts';
 import { el, many } from '../kit/dom.ts';
 import { openBackup, saveFile } from '../kit/stored.ts';
-import { confirmDialog, openOverlay, toast } from './overlay.ts';
+import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import type { AppContext } from './app-context.ts';
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -156,9 +156,9 @@ export function openSettings(ctx: AppContext): void {
           ctx.reload();
           const restored = `Restored ${many(history, 'deal')} and ${many(saves, 'saved game')}.`;
           if (damaged === 0) toast(restored);
-          else toast(`${restored} ${many(damaged, 'saved game')} ${damaged === 1 ? 'was' : 'were'} damaged and left out.`, false, 6000);
+          else toast(`${restored} ${many(damaged, 'saved game')} ${damaged === 1 ? 'was' : 'were'} damaged and left out.`, 6000);
         },
-        (error: Error) => toast(error.message, false, 5000),
+        (error: Error) => toast(error.message, 5000),
       );
     });
     const importData = el('button', { class: 'btn', type: 'button' }, 'Import data');
