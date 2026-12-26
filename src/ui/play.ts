@@ -1445,7 +1445,7 @@ export class PlayScreen {
           restart,
         ),
       );
-    }, { readFirst: true });
+    }, { readFirst: 'all' });
   }
 
   /** The completion solver found that one earned joker repairs this position. */
@@ -1483,7 +1483,7 @@ export class PlayScreen {
       );
     };
     this.remark(build, {
-      readFirst: true,
+      readFirst: 'all',
       onClosed: () => {
         if (!settled && this.game.dead) this.deadPanel();
       },
@@ -1521,7 +1521,7 @@ export class PlayScreen {
         ),
         el('div', { class: 'actions', style: 'margin-top: 12px' }, undo, restart, menu),
       );
-    }, { readFirst: true });
+    }, { readFirst: 'all' });
   }
 
   private tick(): void {
