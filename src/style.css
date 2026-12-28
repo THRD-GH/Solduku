@@ -4307,15 +4307,10 @@ input {
     white-space: nowrap;
   }
 
-  /* The six rows are as high as in one column if they can be, and share the height if not. */
+  /* The six rows are as high as their words need, not as high as the window. */
   .menu-screen > .levels {
     grid-column: 2;
     grid-row: 2 / -1;
-    min-height: min(627px, 100dvh - 66px);
-  }
-
-  .menu-screen .level {
-    flex: 1 1 auto;
   }
 
   .menu-screen > .home-highscores {
@@ -4323,8 +4318,9 @@ input {
   }
 }
 
-/* Lower still, the belt goes beside its name and the rows need less height. */
-@media (min-width: 561px) and (min-height: 560.02px) and (max-height: 719.98px),
+/* There, and in a narrower low window, the belt goes beside its name and the rows
+   need less height. */
+@media (min-width: 768px) and (min-height: 560.02px) and (max-height: 943.98px),
   (min-width: 561px) and (max-width: 767.98px) and (min-height: 560.02px) and (max-height: 839.98px) {
   .level.sol {
     grid-template-columns: minmax(166px, 1fr) minmax(0, 1.8fr);
