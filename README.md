@@ -40,6 +40,8 @@ and storage model.
   side of the board the cards stand on when they are beside it: on a phone held
   sideways and in a window lower than 790 px. "Card orientation" puts the deck at the
   left or the right end of the hand, with the piles and the tools to match.
+- **Check for updates** — in Settings, under Game: asks the site for a new version and,
+  if there is one, restarts the game in it. The deal in progress is kept.
 
 ## Levels
 

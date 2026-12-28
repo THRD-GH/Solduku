@@ -1,8 +1,9 @@
 import { exportBackup, importBackup, jokerBank, PALETTES, saveSettings, unlockedCardBacks } from '../game/storage.ts';
 import type { CardBack, JokerAid, Palette, Side, Theme } from '../game/storage.ts';
-import { el, many } from '../kit/dom.ts';
+import { buildStamp, el, many } from '../kit/dom.ts';
 import { openBackup, saveFile } from '../kit/stored.ts';
 import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
+import { askForUpdate } from '../kit/updates.ts';
 import type { AppContext } from './app-context.ts';
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -166,6 +167,9 @@ export function openSettings(ctx: AppContext): void {
       confirmDialog('Replace your local progress and saved games with a backup file?', () => file.click(), 'Choose file'),
     );
 
+    const update = el('button', { class: 'btn', type: 'button' }, 'Check for updates');
+    update.addEventListener('click', () => void askForUpdate(update, toast));
+
     const gameRows = [
       stacked('Use banked jokers', spendNote, el('div', { class: 'tabs' }, less, count, more)),
       stacked('Joker aid', 'New deals only: Assist adds 1 or 2 jokers, Generous 2 or 3.', jokerAid.node),
@@ -200,6 +204,11 @@ export function openSettings(ctx: AppContext): void {
         'Your data',
         'Everything the game has saved here, as a file you keep.',
         el('div', { class: 'tabs' }, exportData, importData, file),
+      ),
+      stacked(
+        'This app',
+        `${buildStamp()}. This asks the site now, and restarts the app if there is a new version.`,
+        el('div', { class: 'tabs' }, update),
       ),
     ];
 
