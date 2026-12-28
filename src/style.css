@@ -4274,7 +4274,7 @@ input {
 /* ---------- the main page in a low window ---------- */
 
 /*
- * One column needs 944 px. In a lower window the belts stand beside the rest, so
+ * In a window lower than 944 px the belts stand beside the rest, so
  * every deal can be started without scrolling.
  */
 @media (min-width: 768px) and (min-height: 560.02px) and (max-height: 943.98px) {
@@ -4318,10 +4318,9 @@ input {
   }
 }
 
-/* There, and in a narrower low window, the belt goes beside its name and the rows
+/* Wherever a window has the width for it, the belt goes beside its name and the rows
    need less height. */
-@media (min-width: 768px) and (min-height: 560.02px) and (max-height: 943.98px),
-  (min-width: 561px) and (max-width: 767.98px) and (min-height: 560.02px) and (max-height: 839.98px) {
+@media (min-width: 561px) and (min-height: 560.02px) {
   .level.sol {
     grid-template-columns: minmax(166px, 1fr) minmax(0, 1.8fr);
     padding: 5px 8px;
