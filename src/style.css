@@ -97,7 +97,7 @@
   --dim: #6b6659;
   --accent: #b03a2e;
   --accent-dim: #f0d6d1;
-  --sum: #976524;
+  --sum: #8e5f22;
   --felt-ink: #16150f;
   --legal: #b0752a;
   --error: #a3231a;
@@ -143,10 +143,10 @@
   --line-strong: #56503f;
   --cell: #7fa78d;
   --text: #221f18;
-  --dim: #6a6353;
+  --dim: #665f50;
   --accent: #1c6b46;
   --accent-dim: #bcdcc7;
-  --sum: #8a5a0a;
+  --sum: #84560a;
   /* Sage is light, so the printed clues are ink rather than chalk. */
   --felt-ink: #16261d;
   --cloth-dim: color-mix(in srgb, var(--felt-ink) 82%, var(--bg));
@@ -194,7 +194,7 @@
   --dim: #705a52;
   --accent: #7a2733;
   --accent-dim: #e8ccc9;
-  --sum: #926511;
+  --sum: #835b0f;
   --felt-ink: #2b1216;
   --cloth-dim: color-mix(in srgb, var(--felt-ink) 82%, var(--bg));
   --legal: #9a6a12;
@@ -241,7 +241,7 @@
   --dim: #5c636b;
   --accent: #2f5d7c;
   --accent-dim: #c3d8e6;
-  --sum: #91641d;
+  --sum: #825a1a;
   --felt-ink: #151b21;
   --cloth-dim: color-mix(in srgb, var(--felt-ink) 80%, var(--bg));
   --legal: #99691f;
@@ -1384,6 +1384,13 @@ input {
   -webkit-user-select: none;
 }
 
+/* The screen is black by day too, so it keeps a night's inks. */
+:root[data-theme$='-day'] .paused {
+  --accent: #d9a441;
+  --dim: #a3aab3;
+  color: var(--accent);
+}
+
 .paused h2 {
   font-size: 40px;
   margin: 0;
@@ -2430,7 +2437,7 @@ input {
 }
 
 .scard.joker .st {
-  color: var(--joker);
+  color: color-mix(in srgb, var(--joker) 40%, var(--card-black));
   font-size: 0.22em;
   font-weight: 800;
   letter-spacing: 0.5px;
@@ -2538,8 +2545,9 @@ input {
   color: var(--joker);
 }
 
+/* Small words on a tinted card: the joker's own colour, mixed with the card's ink. */
 .pcard.joker .st {
-  color: var(--joker);
+  color: color-mix(in srgb, var(--joker) 40%, var(--card-black));
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.65px;
@@ -2857,8 +2865,13 @@ input {
   color: var(--single);
 }
 
+/* Quieter than a living one, but its last words are worth reading. */
 .prospect.lost {
-  opacity: 0.6;
+  background: transparent;
+}
+
+.prospect.lost .p-unit {
+  color: var(--dim);
 }
 
 /* Progress is deliberately compact: one line per mastery, collection or
@@ -2924,6 +2937,11 @@ input {
   align-items: baseline;
   gap: 3px;
   min-width: 0;
+  /* A button has a pale grey ground and a bevel of the browser's own. */
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
   color: var(--dim);
   font-size: 11px;
 }
@@ -2991,7 +3009,7 @@ input {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 24%, var(--panel));
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
   color: var(--accent);
   font-size: 14px;
   font-weight: 800;
@@ -3054,11 +3072,11 @@ input {
 }
 
 .intro-mini-card.heart { color: var(--card-red); }
-.intro-mini-card small { position: absolute; right: 3px; bottom: 1px; font-size: 8px; }
+.intro-mini-card small { color: inherit; position: absolute; right: 3px; bottom: 1px; font-size: 8px; }
 .intro-arrow { font-weight: 800; }
-.intro-grid-cell { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
-.intro-flush-card { min-width: 62px; color: var(--card-red); font-size: 12px; letter-spacing: 2px; }
-.intro-joker { color: #7b4de1; font-size: 21px; }
+.intro-grid-cell { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.intro-flush-card { min-width: 62px; color: var(--card-red); background: var(--card-bg); font-size: 12px; letter-spacing: 2px; }
+.intro-joker { color: var(--joker-tint); background: var(--card-bg); font-size: 21px; }
 .intro-slot { color: var(--success); border-style: dashed; }
 
 .intro-note {
