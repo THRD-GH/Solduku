@@ -271,6 +271,31 @@ function suitClass(card: Card): string {
   return `suit-${card.suit} ${isRedSuit(card.suit) ? 'red' : 'black'}${card.digit === 1 ? ' ace' : ''}`;
 }
 
+/**
+ * A number for every card, for as long as it is in play. Its place will not do: the hand
+ * closes its gap when a card is played, and another finger may be down on one by then.
+ * Nor will its digit and suit, because two cards can have both the same. Below
+ * FIRST_CARD are the empty free cells, by their place.
+ */
+const FIRST_CARD = 1000;
+const cardNumbers = new WeakMap<Card, number>();
+let nextCard = FIRST_CARD;
+function numberOf(card: Card): number {
+  const number = cardNumbers.get(card) ?? nextCard++;
+  cardNumbers.set(card, number);
+  return number;
+}
+
+/** A button used in the middle of fast play. A finger can press one that is switched off, so ask. */
+function quickButton(button: HTMLButtonElement, act: () => void): void {
+  bindTap(button, {
+    onTap: () => {
+      if (!button.disabled) act();
+    },
+    quick: true,
+  });
+}
+
 const unitName = (unit: number): string => (unit < 9 ? 'Row' : unit < 18 ? 'Column' : 'Box');
 const ACHIEVEMENT_NAMES: Record<string, string> = {
   'first-deal': 'First Deal',
@@ -441,7 +466,7 @@ export class PlayScreen {
     }
     bindTap(
       this.board,
-      { onTap: (i) => this.onCellTap(i), forgiveDrift: true },
+      { onTap: (i) => this.onCellTap(i), forgiveDrift: true, quick: true },
       (node) => {
         const cell = node.closest<HTMLElement>('.cell');
         return cell ? Number(cell.dataset.index) : -1;
@@ -451,13 +476,20 @@ export class PlayScreen {
     this.handRow = el('div', { class: 'cardrow hand' });
     this.deckCount = el('span', { class: 'count' }, String(game.deckLeft));
     this.freeRow = el('div', { class: 'cardrow free' });
+    for (const row of [this.handRow, this.freeRow]) {
+      bindTap(
+        row,
+        { onTap: (part) => this.onCardTap(part), quick: true },
+        (node) => Number(node.closest<HTMLElement>('[data-part]')?.dataset.part ?? -1),
+      );
+    }
     this.deckPile = el(
       'button',
       { class: 'deckpile', title: 'Draw cards until the hand is full', 'aria-label': 'Draw cards' },
       el('span', { class: 'deck-back', 'aria-hidden': 'true' }),
       el('span', { class: 'deck-count' }, this.deckCount, el('small', {}, 'cards')),
     );
-    this.deckPile.addEventListener('click', () => this.drawCards());
+    quickButton(this.deckPile, () => this.drawCards());
     this.jokerCount = el('span', { class: 'count' }, String(game.jokerPile));
     this.jokerPile = el(
       'button',
@@ -466,7 +498,7 @@ export class PlayScreen {
       this.jokerCount,
       el('small', {}, 'jokers'),
     );
-    this.jokerPile.addEventListener('click', () => this.drawJoker());
+    quickButton(this.jokerPile, () => this.drawJoker());
     this.bankCount = el('span', { class: 'count' }, String(jokerBank()));
     this.bankPile = el(
       'button',
@@ -475,7 +507,7 @@ export class PlayScreen {
       this.bankCount,
       el('small', {}, 'bank'),
     );
-    this.bankPile.addEventListener('click', () => this.loadBankedJoker());
+    quickButton(this.bankPile, () => this.loadBankedJoker());
     this.freeSlotCount = el('span', { class: 'count' }, String(freeSlotBank()));
     this.freeSlotPile = el(
       'button',
@@ -484,7 +516,7 @@ export class PlayScreen {
       this.freeSlotCount,
       el('small', {}, 'slots'),
     );
-    this.freeSlotPile.addEventListener('click', () => this.useBonusFreeSlot());
+    quickButton(this.freeSlotPile, () => this.useBonusFreeSlot());
 
     const tray = el(
       'div',
@@ -514,9 +546,9 @@ export class PlayScreen {
     // Undo, redo and pause are the controls reached for mid-thought, so they
     // read as shapes rather than words and keep their width off the row.
     this.undoBtn = el('button', { class: 'btn icon', title: 'Undo', 'aria-label': 'Undo' }, undoArrow());
-    this.undoBtn.addEventListener('click', () => this.doUndo());
+    quickButton(this.undoBtn, () => this.doUndo());
     this.redoBtn = el('button', { class: 'btn icon', title: 'Redo', 'aria-label': 'Redo' }, undoArrow(true));
-    this.redoBtn.addEventListener('click', () => this.doRedo());
+    quickButton(this.redoBtn, () => this.doRedo());
     const hint = el('button', { class: 'btn aid' }, 'Hint');
     hint.addEventListener('click', () => this.showHint());
     const pause = el('button', { class: 'btn icon', title: 'Pause', 'aria-label': 'Pause' }, pauseBars());
@@ -754,10 +786,8 @@ export class PlayScreen {
 
     this.handRow.replaceChildren();
     game.hand.forEach((card, index) => {
-      const btn = el('button', { class: `pcard ${suitClass(card)}` }, ...cardFace(card));
-      const zone: Zone = { kind: 'hand', index };
-      if (this.isSelected(zone)) btn.classList.add('sel');
-      btn.addEventListener('click', () => this.toggleSelect(zone));
+      const btn = el('button', { class: `pcard ${suitClass(card)}`, 'data-part': numberOf(card) }, ...cardFace(card));
+      if (this.isSelected({ kind: 'hand', index })) btn.classList.add('sel');
       this.handRow.append(btn);
     });
     for (let slot = game.hand.length; slot < game.handSize; slot++) {
@@ -777,15 +807,11 @@ export class PlayScreen {
 
     this.freeRow.replaceChildren();
     game.free.forEach((card, index) => {
-      const zone: Zone = { kind: 'free', index };
       if (card === null) {
-        const slot = el('button', { class: 'pcard empty', 'aria-label': 'Empty free cell' }, '+');
-        slot.addEventListener('click', () => this.onEmptyFree(index));
-        this.freeRow.append(slot);
+        this.freeRow.append(el('button', { class: 'pcard empty', 'aria-label': 'Empty free cell', 'data-part': index }, '+'));
       } else {
-        const btn = el('button', { class: `pcard ${suitClass(card)}` }, ...cardFace(card));
-        if (this.isSelected(zone)) btn.classList.add('sel');
-        btn.addEventListener('click', () => this.toggleSelect(zone));
+        const btn = el('button', { class: `pcard ${suitClass(card)}`, 'data-part': numberOf(card) }, ...cardFace(card));
+        if (this.isSelected({ kind: 'free', index })) btn.classList.add('sel');
         this.freeRow.append(btn);
       }
     });
@@ -1007,6 +1033,19 @@ export class PlayScreen {
   private toggleSelect(zone: Zone): void {
     this.game.selected = this.isSelected(zone) ? null : zone;
     this.render();
+  }
+
+  /** A card in the hand or a free cell, wherever it is by now, or an empty free cell. */
+  private onCardTap(part: number): void {
+    if (part < FIRST_CARD) {
+      this.onEmptyFree(part);
+      return;
+    }
+    const isIt = (card: Card | null): boolean => card !== null && numberOf(card) === part;
+    const inHand = this.game.hand.findIndex(isIt);
+    const inFree = this.game.free.findIndex(isIt);
+    if (inHand >= 0) this.toggleSelect({ kind: 'hand', index: inHand });
+    else if (inFree >= 0) this.toggleSelect({ kind: 'free', index: inFree });
   }
 
   /** Keyboard route: select the first hand (then free) card with this digit. */
