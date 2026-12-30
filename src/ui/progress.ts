@@ -1,5 +1,5 @@
 import { LEVELS, LEVEL_NAMES } from '../core/classic.ts';
-import { formatPuzzleId } from '../core/types.ts';
+import { displayPuzzleId } from '../core/types.ts';
 import type { Level } from '../core/types.ts';
 import { challenges, targetReached } from '../game/challenges.ts';
 import type { Challenge } from '../game/challenges.ts';
@@ -98,9 +98,9 @@ export function openProgress(ctx: AppContext): void {
         for (const [index, entry] of scores.entries()) {
           const replay = el(
             'button',
-            { class: 'highscore-row', 'aria-label': `Replay ${formatPuzzleId(entry.id)}` },
+            { class: 'highscore-row', 'aria-label': `Replay ${displayPuzzleId(entry.id)}` },
             el('span', { class: 'highscore-rank' }, `#${index + 1}`),
-            el('span', { class: 'highscore-deal' }, formatPuzzleId(entry.id)),
+            el('span', { class: 'highscore-deal' }, displayPuzzleId(entry.id)),
             el('b', {}, String(entry.score)),
           );
           replay.addEventListener('click', () => {

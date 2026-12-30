@@ -59,7 +59,7 @@ export interface Puzzle {
   rating: number;
 }
 
-/** Stable puzzle identifier, displayed as "3-10". Deals are deterministic:
+/** Stable puzzle identifier, displayed as "SL3-10". Deals are deterministic:
  *  the same level and number always give the same givens and deck order. */
 export interface PuzzleId {
   level: Level;
@@ -67,3 +67,9 @@ export interface PuzzleId {
 }
 
 export const formatPuzzleId = (id: PuzzleId): string => `${id.level}-${id.number}`;
+
+/**
+ * The same id as the player sees it, SL for Solduku. Only for showing: the plain
+ * form is what keys a save and a history entry, and what stands in a shared link.
+ */
+export const displayPuzzleId = (id: PuzzleId): string => `SL${formatPuzzleId(id)}`;

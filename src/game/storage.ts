@@ -812,7 +812,8 @@ export function releasePuzzle(history: History, id: PuzzleId): History {
 /** The deal named in ?p=, if the address bar carries one. */
 export function linkedPuzzle(): PuzzleId | null {
   const asked = new URLSearchParams(window.location.search).get('p');
-  return asked === null ? null : parsePuzzleId(asked.trim());
+  // With or without the SL that the number has on screen.
+  return asked === null ? null : parsePuzzleId(asked.trim().toUpperCase().replace(/^SL/, ''));
 }
 
 /** Drop ?p= once it has been acted on, so a refresh does not reopen it. */

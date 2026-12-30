@@ -1,6 +1,6 @@
 import { LEVEL_CONFIG, LEVELS, LEVEL_GRADE, LEVEL_LOGIC, LEVEL_NAMES, LEVEL_RANK_NOTE } from '../core/classic.ts';
 import type { Level } from '../core/types.ts';
-import { formatPuzzleId } from '../core/types.ts';
+import { displayPuzzleId, formatPuzzleId } from '../core/types.ts';
 import { POOL_SIZE, allSaves, freeSlotBank, jokerBank, levelHighScores, levelStats, levelTrophy, loadHistory, progression, trophyForRecord, TROPHY_NAMES, unplayedNumbers } from '../game/storage.ts';
 import { buildStamp, el } from '../kit/dom.ts';
 import { beltMark, trophyIcon } from './glyphs.ts';
@@ -68,7 +68,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   const resumeActions = el('div', { class: 'actions' }, resumeBtn);
   const won = ctx.finishedDeal;
   if (won !== null) {
-    const again = el('button', { class: 'btn', 'aria-label': `Finished deal ${formatPuzzleId(won)}` }, 'Finished deal');
+    const again = el('button', { class: 'btn', 'aria-label': `Finished deal ${displayPuzzleId(won)}` }, 'Finished deal');
     again.addEventListener('click', () => ctx.openFinishedDeal());
     resumeActions.append(again);
   }
@@ -77,7 +77,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
     resumeBtn.hidden = saves.length === 0;
     resumeActions.hidden = saves.length === 0 && won === null;
     resumeBtn.textContent =
-      saves.length === 1 ? `Resume ${formatPuzzleId(saves[0].id)}` : `${saves.length} unfinished games`;
+      saves.length === 1 ? `Resume ${displayPuzzleId(saves[0].id)}` : `${saves.length} unfinished games`;
   };
   resumeBtn.addEventListener('click', () => {
     const saves = allSaves();
@@ -129,10 +129,10 @@ function buildHomeHighScores(ctx: AppContext): HTMLElement {
     const trophy = trophyForRecord(level, ctx.history[formatPuzzleId(entry.id)]);
     const replay = el(
       'button',
-      { class: 'home-score', 'aria-label': `Replay your best ${LEVEL_NAMES[level]} deal, ${formatPuzzleId(entry.id)}, score ${entry.score}` },
+      { class: 'home-score', 'aria-label': `Replay your best ${LEVEL_NAMES[level]} deal, ${displayPuzzleId(entry.id)}, score ${entry.score}` },
       el('span', { class: 'home-score-level' }, LEVEL_NAMES[level]),
       el('b', {}, String(entry.score)),
-      el('small', {}, `${formatPuzzleId(entry.id)} · ${TROPHY_NAMES[trophy]}`),
+      el('small', {}, `${displayPuzzleId(entry.id)} · ${TROPHY_NAMES[trophy]}`),
     );
     replay.addEventListener('click', () => ctx.playPuzzle(entry.id));
     grid.append(replay);
@@ -313,7 +313,7 @@ export function openPicker(ctx: AppContext, level: Level): void {
       for (let n = range.from; n <= range.to; n++) {
         if (!available.has(n)) continue;
         shown++;
-        const b = el('button', { class: 'btn' }, formatPuzzleId({ level, number: n }));
+        const b = el('button', { class: 'btn' }, displayPuzzleId({ level, number: n }));
         b.addEventListener('click', () => play(n));
         grid.append(b);
       }

@@ -62,7 +62,9 @@ keeps the rung closest to the level's ask, so the givens count floats with
 the logic grade rather than being fixed per level.
 
 Deals are deterministic: level + number always produces the same givens, deck
-order and jokers, so deal numbers can be shared (`?p=3-10` links work).
+order and jokers, so deal numbers can be shared. On screen a deal has the letters
+SL in front, as in SL3-10. Links work with them or without (`?p=3-10`), and saves
+and scores are kept under the plain number.
 
 ## Development
 

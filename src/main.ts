@@ -1,7 +1,7 @@
 import './kit/updates.css';
 import './style.css';
 import type { Level, PuzzleId } from './core/types.ts';
-import { formatPuzzleId } from './core/types.ts';
+import { displayPuzzleId } from './core/types.ts';
 import { callOff, getPuzzle, prepare } from './game/generate.ts';
 import { deckWithJokers, JOKER_AID_EXTRA, LEVEL_CONFIG } from './core/classic.ts';
 import { registerServiceWorker } from './kit/updates.ts';
@@ -280,7 +280,7 @@ class App implements AppContext {
           'div',
           { class: 'panel won' },
           el('div', { class: 'spinner' }),
-          el('h2', {}, `Dealing ${formatPuzzleId(id)}`),
+          el('h2', {}, `Dealing ${displayPuzzleId(id)}`),
           el('p', { class: 'summary' }, 'Making a grid with exactly one solution.'),
           cancel,
         );

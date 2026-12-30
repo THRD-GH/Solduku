@@ -3,6 +3,7 @@ import { LEVEL_GRADE, LEVEL_NAMES } from '../core/classic.ts';
 import {
   JOKER_SUIT,
   SUIT_GLYPHS,
+  displayPuzzleId,
   formatPuzzleId,
   isJoker,
   isRedSuit,
@@ -397,7 +398,7 @@ export class PlayScreen {
     // The clock rides in the title bar next to Home, where it costs no height
     // on a phone — the tray needs every row it has for cards.
     this.timerBox = el('span', { class: 'timerbox' }, '00:00');
-    this.idBox = el('span', { class: 'id' }, formatPuzzleId(game.id));
+    this.idBox = el('span', { class: 'id' }, displayPuzzleId(game.id));
     const titlebar = el(
       'div',
       { class: 'titlebar' },
@@ -1320,7 +1321,7 @@ export class PlayScreen {
       for (const id of removed) releasePuzzle(history, id);
     });
     toast(
-      `Only ${MAX_SAVES} unfinished games are kept. The oldest, ${removed.map(formatPuzzleId).join(', ')}, was removed.`,
+      `Only ${MAX_SAVES} unfinished games are kept. The oldest, ${removed.map(displayPuzzleId).join(', ')}, was removed.`,
       6000,
     );
   }

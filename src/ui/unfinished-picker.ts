@@ -1,5 +1,5 @@
 import { LEVEL_CONFIG, LEVEL_NAMES } from '../core/classic.ts';
-import { formatPuzzleId } from '../core/types.ts';
+import { displayPuzzleId, formatPuzzleId } from '../core/types.ts';
 import { allSaves, changeHistory, clearSaveFor, releasePuzzle } from '../game/storage.ts';
 import type { SavedGame } from '../game/storage.ts';
 import { el, formatTime, many } from '../kit/dom.ts';
@@ -11,7 +11,7 @@ function removePrompt({ id, initialJokers = 0, bankedJokers = 0, bonusSlots = 0 
   // Jokers that came with the deal may be from the bank or from Joker aid. The save does not say which.
   const helped = bankedJokers + bonusSlots > 0 || initialJokers > LEVEL_CONFIG[id.level].jokers;
   return [
-    `Remove ${formatPuzzleId(id)}? Its cards and its score go.`,
+    `Remove ${displayPuzzleId(id)}? Its cards and its score go.`,
     ...(helped ? ['So do any banked jokers and bonus slots you put into it.'] : []),
     won ? 'Your best score stays.' : 'It can be dealt again later.',
   ].join(' ');
@@ -31,8 +31,8 @@ export function openUnfinishedPicker(ctx: AppContext, onRemove: () => void): voi
       const id = saved.id;
       const resume = el(
         'button',
-        { class: 'statrow open', 'aria-label': `Resume ${formatPuzzleId(id)}` },
-        el('span', {}, formatPuzzleId(id)),
+        { class: 'statrow open', 'aria-label': `Resume ${displayPuzzleId(id)}` },
+        el('span', {}, displayPuzzleId(id)),
         el('span', { class: 'when row-belt' }, LEVEL_NAMES[id.level]),
         el('span', { class: 'when' }, `Score ${saved.score}`),
         el('span', { class: 'when' }, formatTime(saved.elapsedMs)),
@@ -45,7 +45,7 @@ export function openUnfinishedPicker(ctx: AppContext, onRemove: () => void): voi
       const remove = el('button', {
         class: 'rowx',
         title: 'Remove this game',
-        'aria-label': `Remove ${formatPuzzleId(id)}`,
+        'aria-label': `Remove ${displayPuzzleId(id)}`,
       }, '×');
       const row = el('div', { class: 'unfinished-row' }, resume, remove);
       remove.addEventListener('click', () => {
