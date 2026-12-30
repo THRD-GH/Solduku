@@ -33,7 +33,7 @@ export function openUnfinishedPicker(ctx: AppContext, onRemove: () => void): voi
         'button',
         { class: 'statrow open', 'aria-label': `Resume ${formatPuzzleId(id)}` },
         el('span', {}, formatPuzzleId(id)),
-        el('span', { class: 'when' }, LEVEL_NAMES[id.level]),
+        el('span', { class: 'when row-belt' }, LEVEL_NAMES[id.level]),
         el('span', { class: 'when' }, `Score ${saved.score}`),
         el('span', { class: 'when' }, formatTime(saved.elapsedMs)),
         el('span', { class: 'resume-label' }, 'Resume'),
