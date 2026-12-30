@@ -51,7 +51,14 @@ export function openProgress(ctx: AppContext): void {
     const challengeButton = (challenge: Challenge): HTMLButtonElement => {
       const { label, id, target } = challenge;
       const state = targetReached(ctx.history, challenge) ? `target of ${target} reached` : `${target}+`;
-      const b = el('button', { class: 'btn' }, `${label}: ${LEVEL_NAMES[id.level]} ${id.number} · ${state}`);
+      const b = el(
+        'button',
+        { class: 'btn' },
+        `${label}: ${LEVEL_NAMES[id.level]} `,
+        // Or a narrow button ends its line at the hyphen.
+        el('span', { style: 'white-space: nowrap' }, displayPuzzleId(id)),
+        ` · ${state}`,
+      );
       b.addEventListener('click', () => {
         close();
         ctx.playPuzzle(id);
