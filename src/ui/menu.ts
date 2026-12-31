@@ -9,6 +9,7 @@ import { numberPicker } from '../kit/number-picker.ts';
 import { openOverlay } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
 import { themeToggle } from '../kit/theme.ts';
+import { resumeWords } from '../kit/unfinished.ts';
 import type { AppContext } from './app-context.ts';
 import { openUnfinishedPicker } from './unfinished-picker.ts';
 
@@ -76,8 +77,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
     const saves = allSaves();
     resumeBtn.hidden = saves.length === 0;
     resumeActions.hidden = saves.length === 0 && won === null;
-    resumeBtn.textContent =
-      saves.length === 1 ? `Resume ${displayPuzzleId(saves[0].id)}` : `${saves.length} unfinished games`;
+    resumeBtn.textContent = resumeWords(saves.map(({ id }) => displayPuzzleId(id)));
   };
   resumeBtn.addEventListener('click', () => {
     const saves = allSaves();

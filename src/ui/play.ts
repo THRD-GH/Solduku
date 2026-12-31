@@ -43,6 +43,8 @@ import { pauseIcon } from '../kit/icons.ts';
 import { clearToast, confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import type { PanelOptions } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
+import { sayRemoved } from '../kit/unfinished.ts';
+import { list, many, word } from '../kit/words.ts';
 import { openByBoard } from './overlay.ts';
 import { openMainMenu } from './menu.ts';
 import type { AppContext } from './app-context.ts';
@@ -765,8 +767,8 @@ export class PlayScreen {
     this.deckPile.setAttribute('aria-label', handNeedsCards ? 'Draw cards. Your hand is empty.' : 'Draw cards');
     this.deckPile.title = game.canDraw()
       ? handNeedsCards
-        ? `Your hand is empty. Draw ${drawCount} card${drawCount === 1 ? '' : 's'}`
-        : `Draw ${drawCount} card${drawCount === 1 ? '' : 's'}`
+        ? `Your hand is empty. Draw ${many(drawCount, 'card')}`
+        : `Draw ${many(drawCount, 'card')}`
       : game.deckLeft === 0
         ? 'Deck empty'
         : 'Hand full';
@@ -792,7 +794,7 @@ export class PlayScreen {
     this.freeSlotPile.disabled = freeSlots === 0 || game.completed;
     this.freeSlotPile.title =
       freeSlots === 0
-        ? `No bonus free slots · ${winsToNextFreeSlot()} wins to the next`
+        ? `No bonus free slots · ${many(winsToNextFreeSlot(), 'win')} to the next`
         : `Add one bonus free slot · ${freeSlots} available`;
     this.renderScoreBar();
     // The doomed marker follows the setting, so purists can play blind.
@@ -1019,13 +1021,13 @@ export class PlayScreen {
   private restartPrompt(): string {
     const kept: string[] = [];
     if (this.game.bankedJokers > 0) {
-      kept.push(`${this.game.bankedJokers} banked joker${this.game.bankedJokers === 1 ? '' : 's'}`);
+      kept.push(many(this.game.bankedJokers, 'banked joker'));
     }
     if (this.game.bonusSlots > 0) {
-      kept.push(`${this.game.bonusSlots} bonus free slot${this.game.bonusSlots === 1 ? '' : 's'}`);
+      kept.push(many(this.game.bonusSlots, 'bonus free slot'));
     }
     const base = 'Restart this deal from the top? Same givens, same deck order.';
-    return kept.length === 0 ? base : `${base} You keep the ${kept.join(' and ')} already spent here.`;
+    return kept.length === 0 ? base : `${base} You keep the ${list(kept)} already spent here.`;
   }
 
   /**
@@ -1260,10 +1262,7 @@ export class PlayScreen {
     this.ctx.history = changeHistory((history) => {
       for (const id of removed) releasePuzzle(history, id);
     });
-    toast(
-      `Only ${MAX_SAVES} unfinished games are kept. The oldest, ${removed.map(displayPuzzleId).join(', ')}, was removed.`,
-      6000,
-    );
+    sayRemoved(removed.map(displayPuzzleId), MAX_SAVES);
   }
 
   private finish(): void {
@@ -1329,7 +1328,7 @@ export class PlayScreen {
             { class: 'summary' },
             game.flushUnits.size === 0
               ? 'No flushes this time.'
-              : `${game.flushUnits.size} flush${game.flushUnits.size === 1 ? '' : 'es'} along the way.`,
+              : `${many(game.flushUnits.size, 'flush', 'flushes')} along the way.`,
           ),
           ...challenges()
             .filter(({ id }) => formatPuzzleId(id) === key)
@@ -1348,7 +1347,7 @@ export class PlayScreen {
                 'p',
                 { class: 'summary' },
                 reward.earnedFreeSlot
-                  ? `You earned a joker and a bonus free slot · ${reward.jokers} jokers and ${reward.freeSlots} slots now banked.`
+                  ? `You earned a joker and a bonus free slot · ${many(reward.jokers, 'joker')} and ${many(reward.freeSlots, 'slot')} now banked.`
                   : `You earned a joker · ${reward.jokers} now banked.`,
               ),
           reward !== null && reward.newAchievements.length > 0
@@ -1457,7 +1456,7 @@ export class PlayScreen {
         el(
           'p',
           { class: 'summary' },
-          `The normal joker pile cannot complete this grid, but the solver found a valid continuation with one extra joker. Use one of your ${banked} banked jokers to add it to the joker pile.`,
+          `The normal joker pile cannot complete this grid, but the solver found a valid continuation with one extra joker. Use ${word(banked, 'your banked joker', `one of your ${many(banked, 'banked joker')}`)} to add it to the joker pile.`,
         ),
         el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr 1fr; margin-top: 12px' }, use, on, restart),
       );

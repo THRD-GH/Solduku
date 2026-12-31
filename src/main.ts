@@ -33,6 +33,7 @@ import { themeAttribute } from './game/storage.ts';
 import { clear, el } from './kit/dom.ts';
 import { showTheme, start } from './kit/page.ts';
 import { askToKeep, whenNotStored } from './kit/stored.ts';
+import { many } from './kit/words.ts';
 import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import { openIntro } from './ui/intro.ts';
@@ -385,8 +386,7 @@ async function boot(root: HTMLElement): Promise<void> {
   if (damaged) {
     toast(damaged);
   } else if (landed && (landed.saves > 0 || landed.history > 0)) {
-    const deals = landed.saves === 1 ? '1 unfinished deal' : `${landed.saves} unfinished deals`;
-    toast(landed.saves > 0 ? `Your games moved with you: ${deals}` : 'Your scores moved with you');
+    toast(landed.saves > 0 ? `Your games moved with you: ${many(landed.saves, 'unfinished deal')}` : 'Your scores moved with you');
   }
 }
 

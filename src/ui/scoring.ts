@@ -5,6 +5,7 @@ import { POINTS } from '../game/state.ts';
 import type { Game } from '../game/state.ts';
 import { el } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
+import { many, word } from '../kit/words.ts';
 
 const unitName = (unit: number): string =>
   unit < 9 ? `Row ${unit + 1}` : unit < 18 ? `Column ${unit - 8}` : `Box ${unit - 17}`;
@@ -38,15 +39,15 @@ export function openScoring(game: Game | null): void {
             'li',
             {},
             full === 0
-              ? `${target.units} for the ${units} rows, columns and boxes.`
-              : `${target.units} for ${units} rows, columns and boxes. The other ${full === 1 ? 'one is' : `${full} are`} full from the start.`,
+              ? `${target.units} for the ${many(units, 'row, column or box', 'rows, columns and boxes')}.`
+              : `${target.units} for ${many(units, 'row, column or box', 'rows, columns and boxes')}. The other ${word(full, 'one is', `${full} are`)} full from the start.`,
           ),
           el(
             'li',
             {},
             target.flush === 0
               ? 'No flush is possible with the suits this deal holds.'
-              : `${target.flush} for ${target.flushed.length === 1 ? 'this flush' : `these ${target.flushed.length} flushes`}: ${flushes}.`,
+              : `${target.flush} for ${word(target.flushed.length, 'this flush', `these ${many(target.flushed.length, 'flush', 'flushes')}`)}: ${flushes}.`,
           ),
           target.quest === 0 ? '' : el('li', {}, `${target.quest} for the flush quest.`),
         ),

@@ -9,6 +9,7 @@ import { trophyIcon } from './glyphs.ts';
 import type { History } from '../game/storage.ts';
 import { el, formatTime } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
+import { many } from '../kit/words.ts';
 import type { AppContext } from './app-context.ts';
 
 const ACHIEVEMENTS: { id: string; label: string; hint: string }[] = [
@@ -140,8 +141,8 @@ export function openProgress(ctx: AppContext): void {
         el('div', {}, el('b', {}, String(totals.bestScore ?? '—')), el('small', {}, 'best score')),
         el('div', {}, el('b', {}, String(totals.mostFlushes ?? '—')), el('small', {}, 'most flushes')),
       ),
-      el('p', { class: 'summary' }, `${p.successfulGames} first-time wins · clean streak ${p.cleanStreak} · best ${p.bestCleanStreak}`),
-      el('p', { class: 'summary' }, `${freeSlotBank()} bonus free slots banked · card backs: ${unlockedCardBacks().join(', ')}`),
+      el('p', { class: 'summary' }, `${many(p.successfulGames, 'first-time win')} · clean streak ${p.cleanStreak} · best ${p.bestCleanStreak}`),
+      el('p', { class: 'summary' }, `${many(freeSlotBank(), 'bonus free slot')} banked · card backs: ${unlockedCardBacks().join(', ')}`),
       el('p', { class: 'summary' }, records(ctx.history)),
       el('h3', {}, 'Challenges'),
       el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr' }, ...challenges().map(challengeButton)),

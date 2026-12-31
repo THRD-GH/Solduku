@@ -1,6 +1,6 @@
 import { exportBackup, importBackup, jokerBank, PALETTES, saveSettings, unlockedCardBacks } from '../game/storage.ts';
 import type { CardBack, JokerAid, Settings, Side } from '../game/storage.ts';
-import { el, many } from '../kit/dom.ts';
+import { el } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
 import { choice, dataRow, sections, settingRow, switchRow, updateRow } from '../kit/settings.ts';
 import { THEMES } from '../kit/theme.ts';
@@ -20,14 +20,6 @@ const CARD_BACKS: { value: CardBack; label: string }[] = [
 
 /** The settings that are on or off. */
 type Switch = 'highlightLegal' | 'showSafeMoves' | 'warnDeadGrid' | 'showTimer' | 'keepAwake';
-
-/** Takes in a backup, and says what came with it in this game's own words. */
-function restore(data: unknown): ReturnType<typeof importBackup> & { said: string } {
-  const counts = importBackup(data);
-  const { history, saves, damaged } = counts;
-  const left = damaged === 0 ? '' : ` ${many(damaged, 'saved game')} ${damaged === 1 ? 'was' : 'were'} damaged and left out.`;
-  return { ...counts, said: `Restored ${many(history, 'deal')} and ${many(saves, 'saved game')}.${left}` };
-}
 
 /** How many of the banked jokers go into the next new deal. */
 function jokerRow(settings: Settings): HTMLElement {
@@ -92,8 +84,9 @@ export function openSettings(ctx: AppContext): void {
       dataRow({
         app: 'solduku',
         name: 'Solduku',
+        puzzle: 'deal',
         make: exportBackup,
-        restore,
+        restore: importBackup,
         restored: () => {
           close();
           ctx.reload();
