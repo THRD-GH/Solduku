@@ -14,20 +14,13 @@ globalThis.localStorage = {
   removeItem: (k) => void kept.delete(k),
 };
 
-const { exportBackup, importBackup, loadSettings, mergeBackup, nextTheme } = await import('../src/game/storage.ts');
+const { exportBackup, importBackup, loadSettings, mergeBackup } = await import('../src/game/storage.ts');
 
 const KEY = 'sd:v1:settings';
 const stored = (settings) => {
   kept.clear();
   if (settings) kept.set(KEY, JSON.stringify(settings));
 };
-
-test('night mode goes to day, and back to the dark theme last in use', () => {
-  assert.equal(nextTheme({ theme: 'day', darkTheme: 'night' }), 'night');
-  assert.equal(nextTheme({ theme: 'day', darkTheme: 'contrast' }), 'contrast');
-  assert.equal(nextTheme({ theme: 'night', darkTheme: 'night' }), 'day');
-  assert.equal(nextTheme({ theme: 'contrast', darkTheme: 'contrast' }), 'day');
-});
 
 test('a player on High contrast before the button existed gets High contrast back', () => {
   stored({ theme: 'contrast', palette: 'baize' });

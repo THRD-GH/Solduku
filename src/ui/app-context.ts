@@ -1,5 +1,6 @@
 import type { Level, PuzzleId } from '../core/types.ts';
-import type { History, Settings, Theme } from '../game/storage.ts';
+import type { History, Settings } from '../game/storage.ts';
+import type { Theme } from '../kit/theme.ts';
 
 /** What the screens are allowed to ask of the app shell. */
 export interface AppContext {

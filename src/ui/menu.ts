@@ -4,12 +4,12 @@ import { displayPuzzleId, formatPuzzleId } from '../core/types.ts';
 import { POOL_SIZE, allSaves, freeSlotBank, jokerBank, levelHighScores, levelStats, levelTrophy, loadHistory, progression, trophyForRecord, TROPHY_NAMES, unplayedNumbers } from '../game/storage.ts';
 import { buildStamp, el } from '../kit/dom.ts';
 import { beltMark, trophyIcon } from './glyphs.ts';
-import { clear } from '../kit/dom.ts';
-import { openOverlay, toast } from '../kit/panels.ts';
+import { helpIcon, settingsIcon, statsIcon } from '../kit/icons.ts';
+import { numberPicker } from '../kit/number-picker.ts';
+import { openOverlay } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
+import { themeToggle } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
-import { helpIcon, settingsIcon, statsIcon } from './icons.ts';
-import { themeToggle } from './theme-toggle.ts';
 import { openUnfinishedPicker } from './unfinished-picker.ts';
 
 /**
@@ -35,7 +35,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
       el(
         'div',
         { class: 'titlebar-actions' },
-        themeToggle(ctx),
+        themeToggle(() => ctx.settings, (theme) => ctx.setTheme(theme)),
         barButton('Stats', statsIcon(), () => ctx.openProgress()),
         barButton('How to play', helpIcon(), () => ctx.openHelp()),
         barButton('Settings', settingsIcon(), () => ctx.openSettings()),
@@ -263,106 +263,24 @@ function openLevelInfo(level: Level): void {
   });
 }
 
-/** Deal numbers per range tab, so the list is not a wall of buttons. */
-const RANGE_SIZE = 100;
-
 export function openPicker(ctx: AppContext, level: Level): void {
   ctx.history = loadHistory();
-  const available = new Set(unplayedNumbers(ctx.history, level));
-
   openOverlay((close) => {
-    const play = (n: number): void => {
-      close();
-      ctx.playPuzzle({ level, number: n });
-    };
-
-    const ranges: { from: number; to: number; free: number }[] = [];
-    for (let from = 1; from <= POOL_SIZE; from += RANGE_SIZE) {
-      const to = Math.min(from + RANGE_SIZE - 1, POOL_SIZE);
-      let free = 0;
-      for (let n = from; n <= to; n++) if (available.has(n)) free++;
-      ranges.push({ from, to, free });
-    }
-    let current = Math.max(
-      0,
-      ranges.findIndex((r) => r.free > 0),
-    );
-
-    const tabs = el('div', { class: 'picker-ranges' });
-    const grid = el('div', { class: 'picker' });
-    const summary = el('p', { class: 'summary' });
-
-    const draw = (): void => {
-      clear(tabs);
-      for (const [i, range] of ranges.entries()) {
-        const tab = el(
-          'button',
-          { class: `btn ${i === current ? 'on' : ''}`.trim(), disabled: range.free === 0 },
-          `${range.from}–${range.to}`,
-        );
-        tab.addEventListener('click', () => {
-          current = i;
-          draw();
-        });
-        tabs.append(tab);
-      }
-
-      const range = ranges[current];
-      clear(grid);
-      let shown = 0;
-      for (let n = range.from; n <= range.to; n++) {
-        if (!available.has(n)) continue;
-        shown++;
-        const b = el('button', { class: 'btn' }, displayPuzzleId({ level, number: n }));
-        b.addEventListener('click', () => play(n));
-        grid.append(b);
-      }
-      if (shown === 0) {
-        grid.append(el('p', { class: 'summary' }, 'Nothing left here. Try another range.'));
-      }
-
-      summary.textContent =
-        available.size === 0
-          ? 'Every deal here has been played.'
-          : `${available.size} of ${POOL_SIZE} available · showing ${range.from} to ${range.to}`;
-    };
-
-    const jump = el('input', {
-      type: 'number',
-      min: 1,
-      max: POOL_SIZE,
-      inputmode: 'numeric',
-      placeholder: 'no.',
-      'aria-label': 'Go to deal number',
+    const numbers = numberPicker({
+      size: POOL_SIZE,
+      free: unplayedNumbers(ctx.history, level),
+      // Any deal can be played again by its number.
+      underWay: () => true,
+      name: (number) => displayPuzzleId({ level, number }),
+      play: (number) => {
+        close();
+        ctx.playPuzzle({ level, number });
+      },
+      allPlayed: 'Every deal here has been played.',
     });
-    const go = el('button', { class: 'btn' }, 'Go');
-    const goTo = (): void => {
-      const n = Number(jump.value);
-      if (!Number.isInteger(n) || n < 1 || n > POOL_SIZE) {
-        toast(`Pick a number between 1 and ${POOL_SIZE}`);
-        return;
-      }
-      play(n);
-    };
-    go.addEventListener('click', goTo);
-    jump.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') goTo();
-    });
-
     const cancel = el('button', { class: 'btn wide' }, 'Cancel');
     cancel.addEventListener('click', close);
-
-    draw();
-    return el(
-      'div',
-      { class: 'panel' },
-      el('h2', {}, `Level ${level}: ${LEVEL_NAMES[level]}`),
-      el('div', { class: 'picker-jump' }, el('label', {}, 'Go to'), jump, go),
-      tabs,
-      summary,
-      grid,
-      el('div', { class: 'panel-footer' }, cancel),
-    );
+    return el('div', { class: 'panel' }, el('h2', {}, `Level ${level}: ${LEVEL_NAMES[level]}`), numbers, el('div', { class: 'panel-footer' }, cancel));
   });
 }
 

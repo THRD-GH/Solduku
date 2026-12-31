@@ -10,6 +10,8 @@ import { keepScreenAwake } from './kit/wakelock.ts';
 import { backWith } from './kit/back.ts';
 import { onOverlayClose, openOverlay, overlaysOpen, toast } from './kit/panels.ts';
 import { screenChanged } from './kit/taps.ts';
+import { paintThemeToggles } from './kit/theme.ts';
+import type { Theme } from './kit/theme.ts';
 import { Game } from './game/state.ts';
 import {
   clearPuzzleLink,
@@ -26,7 +28,7 @@ import {
   spendJokers,
   unplayedNumbers,
 } from './game/storage.ts';
-import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
+import type { History, SavedGame, Settings } from './game/storage.ts';
 import { themeAttribute } from './game/storage.ts';
 import { clear, el } from './kit/dom.ts';
 import { showTheme, start } from './kit/page.ts';
@@ -37,7 +39,6 @@ import { openIntro } from './ui/intro.ts';
 import { openScoring } from './ui/scoring.ts';
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
-import { paintThemeToggles } from './ui/theme-toggle.ts';
 import { openProgress } from './ui/progress.ts';
 import type { AppContext } from './ui/app-context.ts';
 

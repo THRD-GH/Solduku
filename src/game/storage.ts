@@ -3,6 +3,7 @@ import { CELLS } from '../core/grid.ts';
 import type { Card, Level, Puzzle, PuzzleId } from '../core/types.ts';
 import { formatPuzzleId } from '../core/types.ts';
 import { read, write } from '../kit/stored.ts';
+import type { Theme, ThemeSettings } from '../kit/theme.ts';
 import type { TrophyTier } from '../core/scoring.ts';
 import type { Move } from './state.ts';
 
@@ -18,10 +19,6 @@ const KEY = {
 /** How many deals each level offers. Generation is unlimited; this just
  *  bounds the picker list so "unplayed deals" stays a meaningful set. */
 export const POOL_SIZE = 500;
-
-/** Time of day at the table, or the accessible set which overrides both. */
-export type Theme = 'night' | 'day' | 'contrast';
-export type DarkTheme = Exclude<Theme, 'day'>;
 
 /**
  * Which table you are playing on. Kept separate from the time of day so each
@@ -73,11 +70,7 @@ export function legacyTrophyForScore(level: Level, score: number): TrophyTier {
 
 export type Side = 'left' | 'right';
 
-export interface Settings {
-  /** Time of day. 'contrast' is the accessible high-contrast set. */
-  theme: Theme;
-  /** What the night mode button brings back: the dark theme last in use, however it was chosen. */
-  darkTheme: DarkTheme;
+export interface Settings extends ThemeSettings {
   /** Which table the game is played on. */
   palette: Palette;
   /** Tint every cell the selected card could legally go — the training wheels. */
@@ -187,9 +180,6 @@ function complete(stored: Partial<Settings>): Settings {
 
 export const loadSettings = (): Settings => complete(read<Partial<Settings>>(KEY.settings, {}));
 export const saveSettings = (s: Settings): void => void write(KEY.settings, s);
-
-/** What the night mode button does next: day from either dark theme, and back to the one last in use. */
-export const nextTheme = (s: Pick<Settings, 'theme' | 'darkTheme'>): Theme => (s.theme === 'day' ? s.darkTheme : 'day');
 
 interface Rewards {
   jokers: number;

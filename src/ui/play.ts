@@ -39,6 +39,7 @@ import { SUPERSTAR_TIER, trophyBands, trophyForTarget } from '../core/scoring.ts
 import { beltMark, trophyIcon } from './glyphs.ts';
 import { buildStamp, el, formatTime } from '../kit/dom.ts';
 import { fireworks } from '../kit/fireworks.ts';
+import { pauseIcon } from '../kit/icons.ts';
 import { clearToast, confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import type { PanelOptions } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
@@ -46,6 +47,7 @@ import { openByBoard } from './overlay.ts';
 import { openMainMenu } from './menu.ts';
 import type { AppContext } from './app-context.ts';
 import { HINT_NAMES, hintText } from './hint-text.ts';
+import { homeIcon, redoIcon, undoIcon } from './icons.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -175,68 +177,6 @@ function jesterCap(variant = 0): SVGSVGElement {
     'stroke-width': '1.1',
     'stroke-linejoin': 'round',
   });
-  return svg;
-}
-
-/**
- * The undo arrow: a hooked arc pointing back on itself. `mirrored` flips it
- * for redo, so the pair reads as the same gesture in opposite directions.
- */
-function undoArrow(mirrored = false): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', 'gicon');
-  svg.setAttribute('aria-hidden', 'true');
-
-  const group = document.createElementNS(SVG_NS, 'g');
-  if (mirrored) group.setAttribute('transform', 'translate(24,0) scale(-1,1)');
-  group.setAttribute('fill', 'none');
-  group.setAttribute('stroke', 'currentColor');
-  group.setAttribute('stroke-width', '2.3');
-  group.setAttribute('stroke-linecap', 'round');
-  group.setAttribute('stroke-linejoin', 'round');
-
-  const arc = document.createElementNS(SVG_NS, 'path');
-  arc.setAttribute('d', 'M7 9h8a5 5 0 0 1 0 10h-5');
-  const head = document.createElementNS(SVG_NS, 'polyline');
-  head.setAttribute('points', '11,5 7,9 11,13');
-  group.append(arc, head);
-  svg.append(group);
-  return svg;
-}
-
-/** A house: the way back to the menu, in the shape everyone reads as home. */
-function homeIcon(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', 'gicon');
-  svg.setAttribute('aria-hidden', 'true');
-  const roof = document.createElementNS(SVG_NS, 'path');
-  roof.setAttribute('d', 'M12 3 1.8 11.4l1.6 1.9L12 6l8.6 7.3 1.6-1.9Z');
-  roof.setAttribute('fill', 'currentColor');
-  const walls = document.createElementNS(SVG_NS, 'path');
-  walls.setAttribute('d', 'M5.2 12.6 12 7l6.8 5.6V21h-4.4v-5.4H9.6V21H5.2Z');
-  walls.setAttribute('fill', 'currentColor');
-  svg.append(roof, walls);
-  return svg;
-}
-
-/** Two upright bars — pause, in the shape every player already knows. */
-function pauseBars(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', 'gicon');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const x of ['7', '13.6']) {
-    const bar = document.createElementNS(SVG_NS, 'rect');
-    bar.setAttribute('x', x);
-    bar.setAttribute('y', '4.5');
-    bar.setAttribute('width', '3.4');
-    bar.setAttribute('height', '15');
-    bar.setAttribute('rx', '1.2');
-    bar.setAttribute('fill', 'currentColor');
-    svg.append(bar);
-  }
   return svg;
 }
 
@@ -546,13 +486,13 @@ export class PlayScreen {
 
     // Undo, redo and pause are the controls reached for mid-thought, so they
     // read as shapes rather than words and keep their width off the row.
-    this.undoBtn = el('button', { class: 'btn icon', title: 'Undo', 'aria-label': 'Undo' }, undoArrow());
+    this.undoBtn = el('button', { class: 'btn icon', title: 'Undo', 'aria-label': 'Undo' }, undoIcon());
     quickButton(this.undoBtn, () => this.doUndo());
-    this.redoBtn = el('button', { class: 'btn icon', title: 'Redo', 'aria-label': 'Redo' }, undoArrow(true));
+    this.redoBtn = el('button', { class: 'btn icon', title: 'Redo', 'aria-label': 'Redo' }, redoIcon());
     quickButton(this.redoBtn, () => this.doRedo());
     const hint = el('button', { class: 'btn aid' }, 'Hint');
     hint.addEventListener('click', () => this.showHint());
-    const pause = el('button', { class: 'btn icon', title: 'Pause', 'aria-label': 'Pause' }, pauseBars());
+    const pause = el('button', { class: 'btn icon', title: 'Pause', 'aria-label': 'Pause' }, pauseIcon());
     pause.addEventListener('click', () => this.pause());
     const restart = el('button', { class: 'btn' }, 'Restart');
     restart.addEventListener('click', () => confirmDialog(this.restartPrompt(), () => this.doRestart()));
