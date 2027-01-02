@@ -10,6 +10,7 @@ import { openOverlay } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
 import { themeToggle } from '../kit/theme.ts';
 import { resumeWords } from '../kit/unfinished.ts';
+import { many } from '../kit/words.ts';
 import type { AppContext } from './app-context.ts';
 import { openUnfinishedPicker } from './unfinished-picker.ts';
 
@@ -60,6 +61,17 @@ export function buildMenu(ctx: AppContext): HTMLElement {
       el('div', {}, el('b', {}, String(progress.successfulGames)), el('small', {}, 'first wins')),
       el('div', {}, el('b', {}, `${jokerBank()} / ${progress.successfulGames}`), el('small', {}, 'jokers banked / earned')),
       el('div', {}, el('b', {}, `${freeSlotBank()} / ${progress.earnedFreeSlots}`), el('small', {}, 'slots banked / earned')),
+    ),
+    // On a phone held upright this one line stands there instead.
+    el(
+      'p',
+      { class: 'home-tally-line' },
+      [
+        many(totalScore, 'point'),
+        many(progress.successfulGames, 'first win'),
+        many(jokerBank(), 'joker'),
+        `${many(freeSlotBank(), 'slot')} banked`,
+      ].join(' · '),
     ),
   );
 
@@ -160,8 +172,9 @@ function buildLevelRow(ctx: AppContext, level: Level, trophyTier: number): HTMLE
     el(
       'span',
       { class: 'source-meta' },
-      `${left} left · ${LEVEL_LOGIC[level]}` +
-        (stat.bestScore === null ? '' : ` · best ${stat.bestScore}`),
+      `${left} left`,
+      el('span', { class: 'source-logic' }, ` · ${LEVEL_LOGIC[level]}`),
+      stat.bestScore === null ? '' : ` · best ${stat.bestScore}`,
     ),
   );
   if (left > 0) {

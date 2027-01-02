@@ -1391,6 +1391,10 @@ input {
   margin: 4px 0 8px;
 }
 
+.home-tally-line {
+  display: none;
+}
+
 .home-tally > div {
   min-width: 0;
   padding: 7px 8px;
@@ -1531,7 +1535,7 @@ input {
 }
 
 .menu-screen > .titlebar { order: 1; }
-.menu-screen > .home-tally { order: 2; }
+.menu-screen > :is(.home-tally, .home-tally-line) { order: 2; }
 .menu-screen > .actions { order: 3; }
 .menu-screen > .hero { order: 4; }
 .menu-screen > .levels { order: 5; }
@@ -3584,6 +3588,107 @@ input {
 }
 
 /* ---------- a phone held upright ---------- */
+
+/*
+ * The whole main page fits on one screen, so every belt can be dealt without
+ * scrolling. What a belt asks for is told by a tap on its name, and the best deals
+ * are in Stats.
+ */
+@media (max-width: 560.98px) and (orientation: portrait) {
+  .menu-screen :is(.home-tally, .home-highscores, .hint-line, .level-head small, .source-logic) {
+    display: none;
+  }
+
+  .menu-screen .home-tally-line {
+    display: block;
+    margin: 0;
+    color: var(--cloth-dim);
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .menu-screen .hero {
+    align-items: center;
+  }
+
+  .menu-screen .hero h1 {
+    font-size: 26px;
+    white-space: nowrap;
+  }
+
+  .level.sol {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    padding: 4px 7px;
+  }
+
+  .menu-screen .levels {
+    gap: 5px;
+  }
+
+  .level .source {
+    padding-block: 4px;
+  }
+
+  /* The belt, its name and its trophies in one line. */
+  .level-head {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .level-head .beltmark {
+    width: 34px;
+    height: 23px;
+  }
+
+  .level-head .trophy-strip {
+    margin-left: auto;
+  }
+}
+
+/* A narrow phone: a smaller belt and smaller trophies leave the names whole. */
+@media (max-width: 374.98px) and (orientation: portrait) {
+  .level.sol {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 5px;
+    padding-inline: 5px;
+  }
+
+  .level-head {
+    display: grid;
+    /* The same width in every row, so the Deal buttons stand in line. */
+    grid-template-columns: 26px 73px auto;
+    gap: 5px;
+    padding-inline: 1px;
+  }
+
+  .level-head .beltmark {
+    width: 26px;
+    height: 18px;
+  }
+
+  .level-head .name {
+    font-size: 13px;
+  }
+
+  .level-head .trophy {
+    width: 12px;
+    height: 12px;
+  }
+
+  .level .source {
+    padding-inline: 5px;
+  }
+}
+
+@media (max-width: 345px) and (orientation: portrait) {
+  .level .source-meta {
+    font-size: 10px;
+    letter-spacing: -0.2px;
+  }
+}
 
 /*
  * The whole deal has to fit without scrolling, tools included. The board is as
