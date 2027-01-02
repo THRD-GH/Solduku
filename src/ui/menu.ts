@@ -161,6 +161,33 @@ function buildHomeHighScores(ctx: AppContext): HTMLElement {
   );
 }
 
+/** The four trophies of a level, in colour as far as they are earned. */
+function trophyStrip(trophyTier: number): HTMLElement {
+  const strip = el('div', {
+    class: 'trophy-strip',
+    role: 'img',
+    // Superstar is a fifth tier, above the four on show.
+    'aria-label':
+      trophyTier > 4
+        ? `${TROPHY_NAMES[trophyTier]}: all 4 trophies earned`
+        : `${TROPHY_NAMES[trophyTier]} trophy progress: ${trophyTier} of 4 earned`,
+  });
+  for (let tier = 1; tier <= 4; tier++) {
+    strip.append(
+      el(
+        'span',
+        {
+          class: `trophy tier-${tier} ${tier <= trophyTier ? 'earned' : ''}`.trim(),
+          title: `${TROPHY_NAMES[tier]} trophy${tier <= trophyTier ? ' earned' : ' not yet earned'}`,
+          'aria-hidden': 'true',
+        },
+        trophyIcon(),
+      ),
+    );
+  }
+  return strip;
+}
+
 function buildLevelRow(ctx: AppContext, level: Level, trophyTier: number): HTMLElement {
   const left = unplayedNumbers(ctx.history, level).length;
   const stat = levelStats(ctx.history, level);
@@ -168,13 +195,14 @@ function buildLevelRow(ctx: AppContext, level: Level, trophyTier: number): HTMLE
   const button = el(
     'button',
     { class: 'source', disabled: left === 0 },
-    el('span', { class: 'source-name' }, 'Deal'),
+    // On a phone held upright the trophies stand here, and elsewhere under the name.
+    el('span', { class: 'source-name' }, 'Deal', trophyStrip(trophyTier)),
     el(
       'span',
       { class: 'source-meta' },
-      `${left} left`,
+      el('span', {}, `${left} left`),
       el('span', { class: 'source-logic' }, ` · ${LEVEL_LOGIC[level]}`),
-      stat.bestScore === null ? '' : ` · best ${stat.bestScore}`,
+      stat.bestScore === null ? null : el('span', {}, el('span', { class: 'source-dot' }, ' · '), `best ${stat.bestScore}`),
     ),
   );
   if (left > 0) {
@@ -192,29 +220,6 @@ function buildLevelRow(ctx: AppContext, level: Level, trophyTier: number): HTMLE
   pick.textContent = '#';
   pick.addEventListener('click', () => openPicker(ctx, level));
 
-  const trophies = el('div', {
-    class: 'trophy-strip',
-    role: 'img',
-    // Superstar is a fifth tier, above the four on show.
-    'aria-label':
-      trophyTier > 4
-        ? `${TROPHY_NAMES[trophyTier]}: all 4 trophies earned`
-        : `${TROPHY_NAMES[trophyTier]} trophy progress: ${trophyTier} of 4 earned`,
-  });
-  for (let tier = 1; tier <= 4; tier++) {
-    trophies.append(
-      el(
-        'span',
-        {
-          class: `trophy tier-${tier} ${tier <= trophyTier ? 'earned' : ''}`.trim(),
-          title: `${TROPHY_NAMES[tier]} trophy${tier <= trophyTier ? ' earned' : ' not yet earned'}`,
-          'aria-hidden': 'true',
-        },
-        trophyIcon(),
-      ),
-    );
-  }
-
   const levelHead = el(
     'button',
     { class: 'level-head level-info', title: `About ${LEVEL_NAMES[level]} difficulty` },
@@ -225,7 +230,7 @@ function buildLevelRow(ctx: AppContext, level: Level, trophyTier: number): HTMLE
       LEVEL_NAMES[level],
       el('small', {}, `${LEVEL_GRADE[level]} · ${LEVEL_RANK_NOTE[level]}`),
     ),
-    trophies,
+    trophyStrip(trophyTier),
   );
   levelHead.addEventListener('click', () => openLevelInfo(level));
 

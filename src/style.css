@@ -713,6 +713,11 @@ input {
   min-height: 14px;
 }
 
+/* The second set, in the Deal button, is for a phone held upright. */
+.source-name .trophy-strip {
+  display: none;
+}
+
 .trophy {
   filter: grayscale(1);
   opacity: 0.2;
@@ -3591,11 +3596,11 @@ input {
 
 /*
  * The whole main page fits on one screen, so every belt can be dealt without
- * scrolling. What a belt asks for is told by a tap on its name, and the best deals
- * are in Stats.
+ * scrolling. The technique a belt asks for is told by a tap on its name, and the best
+ * deals are in Stats.
  */
 @media (max-width: 560.98px) and (orientation: portrait) {
-  .menu-screen :is(.home-tally, .home-highscores, .hint-line, .level-head small, .source-logic) {
+  .menu-screen :is(.home-tally, .home-highscores, .hint-line, .source-logic, .source-dot) {
     display: none;
   }
 
@@ -3618,7 +3623,7 @@ input {
   }
 
   .level.sol {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     padding: 4px 7px;
   }
 
@@ -3630,10 +3635,11 @@ input {
     padding-block: 4px;
   }
 
-  /* The belt, its name and its trophies in one line. */
+  /* The belt beside its name and grade, and the trophies beside "Deal". */
   .level-head {
-    flex-direction: row;
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-content: center;
     align-items: center;
     gap: 7px;
   }
@@ -3644,22 +3650,31 @@ input {
   }
 
   .level-head .trophy-strip {
-    margin-left: auto;
+    display: none;
+  }
+
+  /* What is left on the left, and the best score under the trophies on the right. */
+  .source-name,
+  .level .source-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .source-name .trophy-strip {
+    display: flex;
   }
 }
 
-/* A narrow phone: a smaller belt and smaller trophies leave the names whole. */
+/* A narrow phone: a smaller belt and smaller trophies leave the words whole. */
 @media (max-width: 374.98px) and (orientation: portrait) {
   .level.sol {
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 5px;
+    gap: 4px;
     padding-inline: 5px;
   }
 
   .level-head {
-    display: grid;
-    /* The same width in every row, so the Deal buttons stand in line. */
-    grid-template-columns: 26px 73px auto;
+    grid-template-columns: 26px minmax(0, 1fr);
     gap: 5px;
     padding-inline: 1px;
   }
@@ -3669,11 +3684,7 @@ input {
     height: 18px;
   }
 
-  .level-head .name {
-    font-size: 13px;
-  }
-
-  .level-head .trophy {
+  .level .trophy {
     width: 12px;
     height: 12px;
   }
