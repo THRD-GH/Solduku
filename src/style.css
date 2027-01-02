@@ -37,6 +37,13 @@
 
   /* ---- derived: these follow whichever table is in use ---- */
 
+  /* What the parts from the kit ask for. This game has one face for all of them, and its main
+     button is in the colours of the table. */
+  --font-mono: var(--font-ui);
+  --coral: var(--accent);
+  --primary-bg: var(--accent-dim);
+  --primary-text: var(--text);
+
   /* Small quiet text straight on the cloth. By day the coloured cloths are darker
      than the panels --dim is made for, so those three tables set their own. */
   --cloth-dim: var(--dim);
@@ -271,14 +278,6 @@
   --k-aid-text: #ffffff;
 }
 
-:root[data-theme='contrast'] .btn {
-  border-width: 2px;
-}
-
-* {
-  box-sizing: border-box;
-}
-
 /* Windows' contrast mode would take away the colours that show the picked card
    and the cells it can go into, and every icon. Settings has a high-contrast table. */
 :root {
@@ -301,11 +300,6 @@ body {
   --font-ui: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
   --font-card: 'Hoefler Text', 'Iowan Old Style', Georgia, 'Palatino Linotype',
     'Book Antiqua', 'Times New Roman', serif;
-}
-
-/* `hidden` has to win over any display a class sets, or the thing stays. */
-[hidden] {
-  display: none !important;
 }
 
 body {
@@ -402,25 +396,6 @@ input {
   gap: 5px;
 }
 
-.icon-button {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.icon-button svg {
-  width: 19px;
-  height: 19px;
-  display: block;
-}
-
 /* ---------- board ---------- */
 
 /* minmax(0, 1fr) on both axes, not plain 1fr: with content-sized rows a big
@@ -504,41 +479,10 @@ input {
 
 /* ---------- controls ---------- */
 
-.btn.icon {
-  display: grid;
-  place-items: center;
-  padding: 0;
-}
-
-.btn {
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  font-size: 20px;
-  font-weight: 600;
-  padding: 10px 4px;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: manipulation;
-  position: relative;
-}
-
-.btn:active {
-  background: var(--accent-dim);
-}
-
 .btn.aid {
   background: var(--k-aid);
   border-color: var(--k-aid-line);
   color: var(--k-aid-text);
-}
-
-.actions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
 }
 
 /* The always-visible way out of a deal belongs alongside its core controls. */
@@ -589,15 +533,8 @@ input {
     display: none;
   }
 
-  .hint-panel h2 {
-    margin: 0 0 2px;
-    font-size: 17px;
-  }
-
   .hint-panel p {
     margin: 0 0 5px;
-    font-size: 13px;
-    line-height: 1.3;
   }
 
   .hint-panel .btn {
@@ -605,23 +542,12 @@ input {
   }
 }
 
-.btn {
-  font-size: 15px;
-  padding: 11px 4px;
-}
-
-.btn[disabled] {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.btn.wide {
-  grid-column: span 3;
-}
-
 .btn.primary {
-  background: var(--accent-dim);
   border-color: var(--accent);
+}
+
+.btn.primary:active {
+  opacity: 1;
 }
 
 /* ---------- menu / level select ---------- */
@@ -821,16 +747,6 @@ input {
 
 /* ---------- overlays ---------- */
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.72);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  z-index: 50;
-}
-
 /* A panel read against the board: a won deal is worth studying, and a hint
    points at cells. placement.ts puts it where it covers least, and the shade
    lets the board through. A tap anywhere outside the panel returns to it. */
@@ -843,66 +759,19 @@ input {
 }
 
 .panel {
-  background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 14px;
-  width: 100%;
-  max-width: 480px;
-  max-height: 86vh;
-  overflow: auto;
-  box-shadow: 0 10px 40px var(--shadow);
 }
 
 /* A panel takes the keyboard when it opens. That is not a button to be shown as
    chosen, so it gets no ring; what Tab reaches inside it does. */
-.panel:focus,
 .paused:focus {
   outline: none;
 }
 
 .panel h2 {
-  margin: 0 0 10px;
   font-size: 19px;
+  letter-spacing: normal;
   color: var(--accent);
-}
-
-/* What the keyboard reaches stops clear of the bar below. */
-.panel:has(> .panel-footer) {
-  scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-}
-
-/* Stays put while the panel body scrolls, so the way out is always on screen. */
-.panel-footer {
-  position: sticky;
-  bottom: -14px;
-  margin: 10px -14px -14px;
-  padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
-  background: var(--panel);
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 6px;
-}
-
-.panel-footer.two {
-  grid-template-columns: 1fr 1fr;
-}
-
-.panel-footer.three {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.panel h3 {
-  margin: 14px 0 6px;
-  font-size: 14px;
-  color: var(--accent);
-}
-
-.panel p,
-.panel li {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text);
 }
 
 .paused {
@@ -948,44 +817,16 @@ input {
   font-size: 15px;
 }
 
-.setting {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 2px;
-  background: transparent;
-  color: inherit;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  font: inherit;
-  font-size: 13.5px;
-  text-align: left;
-  cursor: pointer;
+/* The sections look like any other choice here. */
+.section-tabs .tabs {
+  margin-bottom: 8px;
 }
 
-.setting:last-child {
-  border-bottom: none;
-}
-
-/* A row whose control is a group of buttons rather than a switch: the label
-   sits above it, and the row itself is not the click target. */
-.setting.stacked {
-  display: block;
-  cursor: default;
-}
-
-.setting.stacked .tabs {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.setting.stacked .tabs .btn {
-  flex: 1 1 0;
-  font-size: 13px;
-  padding: 7px 4px;
-  text-align: center;
+.section-tabs .tabs .btn {
+  padding: 8px 2px;
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .setting.stacked .tabs.by-word .btn {
@@ -993,39 +834,19 @@ input {
   flex-basis: auto;
 }
 
-.setting.stacked .tabs .btn.on {
-  /* Plain text: the accent on its own dim shade is too faint to read at night. */
+/* Also where there is nothing to choose, and it is no button. */
+.setting.stacked .tabs span.btn {
   border-color: var(--accent);
-  color: var(--text);
-  font-weight: 700;
-}
-
-.setting .label {
-  flex: 1 1 auto;
-}
-
-.setting .label small {
-  display: block;
-  color: var(--dim);
-  font-size: 11px;
-  line-height: 1.3;
-  margin-top: 1px;
+  text-align: center;
 }
 
 .switch {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 24px;
   border-radius: 12px;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  position: relative;
-  transition: background 0.15s;
 }
 
 .switch::after {
-  content: '';
-  position: absolute;
   top: 2px;
   left: 2px;
   width: 18px;
@@ -1041,96 +862,17 @@ input {
 }
 
 .switch.on::after {
-  transform: translateX(20px);
   background: var(--accent);
 }
 
 /* ---------- picker and stats ---------- */
 
 .picker {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-  gap: 5px;
-  max-height: 46vh;
-  overflow-y: auto;
-}
-
-/* Jump straight to a number, for pools too big to browse. */
-.picker-jump {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: var(--dim);
-}
-
-.picker-jump input[type='number'] {
-  flex: 0 0 74px;
-  width: 74px;
-  padding: 6px;
-  font-size: 15px;
-  text-align: center;
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.picker-jump .btn {
-  flex: 0 0 auto;
-  padding: 7px 14px;
-}
-
-/* One range of numbers at a time; ranges with nothing left are disabled. */
-.picker-ranges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.picker-ranges .btn {
-  flex: 0 0 auto;
-  padding: 5px 8px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.picker-ranges .btn.on {
-  background: var(--accent-dim);
-  border-color: var(--accent);
 }
 
 .picker button {
-  padding: 9px 2px;
-  font-size: 13px;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.statrow {
-  display: grid;
-  gap: 8px;
-  padding: 7px 8px;
-  font-size: 13px;
-  border-radius: var(--radius);
-  align-items: center;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-
-/* Unfinished games: the row picks the game up, the bin throws it away. */
-.unfinished-row {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 5px;
-}
-
-.unfinished-row .statrow.open {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-bottom: 0;
 }
 
 .unfinished-picker {
@@ -1139,90 +881,28 @@ input {
   padding-right: 2px;
 }
 
-.unfinished-picker .statrow.open {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-/* No part of a row is ever broken: not the belt, and not a long score or time. */
-.unfinished-picker .statrow.open > span {
-  white-space: nowrap;
-}
-
 /* When it was left: this game does not say. */
-.unfinished-picker .since {
+.unfinished-row .since {
   display: none;
 }
 
-/* A phone has no room for the longest row, so every row has its belt below. */
-@media (max-width: 449.98px) {
-  .unfinished-picker .statrow.open {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 2px;
+.unfinished-row .statrow.open {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding-block: 7px;
+  line-height: normal;
+}
+
+/* A window wider than a phone has room for all of it on one line. */
+@media (min-width: 450px) {
+  .unfinished-row .statrow.open {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 8px;
   }
 
-  .unfinished-picker .what {
-    grid-area: 2 / 1 / auto / -1;
+  .unfinished-row .what {
+    grid-area: auto;
   }
-}
-
-.rowx {
-  flex: 0 0 38px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  /* Red, because it throws a game away. */
-  color: var(--error);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.rowx:active {
-  background: var(--error);
-  color: #fff;
-}
-
-.statrow.open {
-  width: 100%;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  color: var(--text);
-  text-align: left;
-  margin-bottom: 5px;
-  font-size: 13px;
-}
-
-.statrow.open:active {
-  background: var(--accent-dim);
-}
-
-.statrow .when {
-  color: var(--dim);
-  font-size: 11.5px;
-}
-
-.tabs {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 8px;
-}
-
-.tabs button {
-  flex: 1 1 auto;
-  padding: 8px 2px;
-  font-size: 14px;
-}
-
-.tabs button.on {
-  background: var(--accent-dim);
-  border-color: var(--accent);
-}
-
-.summary {
-  color: var(--dim);
-  font-size: 12.5px;
-  margin: 0 0 8px;
 }
 
 /* ---------- winning, and messages ---------- */
@@ -1240,22 +920,7 @@ input {
 }
 
 .toast {
-  position: fixed;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
-  background: var(--panel);
-  border: 1px solid var(--accent);
-  color: var(--text);
-  padding: 9px 16px;
-  border-radius: var(--radius);
-  font-size: 13px;
-  /* As wide as the screen allows: half of it made a long message five lines. */
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  z-index: 70;
   box-shadow: 0 6px 20px var(--shadow);
-  pointer-events: none;
 }
 
 .spinner {
@@ -1271,12 +936,6 @@ input {
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@media (max-width: 380px) {
-  .btn {
-    font-size: 13.5px;
   }
 }
 
@@ -1732,15 +1391,11 @@ input {
   display: block;
 }
 
-
-
 .pcard .jhat {
   width: 34px;
   height: 34px;
   display: block;
 }
-
-
 
 /* ---------- the tray: hand, free cells, deck ---------- */
 
@@ -2248,8 +1903,6 @@ input {
 
 .intro-kicker {
   margin: 0 0 4px;
-  color: var(--sum);
-  font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
 }
@@ -2297,8 +1950,7 @@ input {
   font-size: 13px;
 }
 
-.intro-step small,
-.intro-note {
+.intro-step small {
   color: var(--dim);
   font-size: 11px;
   line-height: 1.35;
@@ -2441,6 +2093,12 @@ input {
 
 .titlebar {
   background: linear-gradient(135deg, color-mix(in srgb, var(--panel) 92%, white), var(--panel));
+}
+
+/* The browser's own letters. */
+.btn,
+.statrow {
+  font-family: revert;
 }
 
 .iconbtn,
@@ -2662,7 +2320,6 @@ input {
 .btn.icon svg {
   width: 17px;
   height: 17px;
-  display: block;
   margin: 0 auto;
   color: currentColor;
 }
@@ -2914,7 +2571,6 @@ input {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-
 /* Each table shows a chip of its own cloth beside its name. */
 .setting.stacked .tabs.tables {
   display: grid;
@@ -3064,7 +2720,6 @@ input {
   margin-top: 6px;
 }
 
-
 /*
  * On a phone the draw pile sits in the hand row, so it has to be exactly as
  * tall as a card. Stacking the count underneath the pile made the row 19px
@@ -3110,7 +2765,6 @@ input {
     display: none;
   }
 }
-
 
 /* ---------- judo belts: the difficulty ladder ---------- */
 
